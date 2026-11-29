@@ -13,6 +13,7 @@ export function LanguageSwitch({ label }: { label: string }) {
   return (
     <button
       type="button"
+      lang={other}
       className="rounded border border-line px-2 py-1 text-sm text-muted hover:text-ink"
       onClick={() => {
         const qs = search.toString();

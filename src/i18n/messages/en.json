@@ -289,7 +289,10 @@
     "northStar": "Businesses with ≥1 implemented recommendation",
     "target": "Target {value}",
     "started": "Started",
-    "reached": "Reached report"
+    "reached": "Reached report",
+    "tool": "Tool",
+    "price": "$/seat · flat",
+    "actions": "Actions"
   },
   "enum": {
     "vertical": {
@@ -539,5 +542,28 @@
     "process_first": "Some bottlenecks can be fixed by changing the workflow, before buying any technology.",
     "hire_alternative": "There may be an alternative to the hire you're planning.",
     "not_only_ai": "Several fixes don't require AI at all — standard automation is enough."
+  },
+  "a11y": {
+    "skipToContent": "Skip to main content",
+    "mainNav": "Main navigation",
+    "statement": "Accessibility statement",
+    "newTab": "(opens in a new tab)",
+    "employeeN": "Employee {n}",
+    "removeLabel": "Remove: {item}",
+    "duplicateLabel": "Duplicate: {item}",
+    "dismiss": "Dismiss message",
+    "requiredNote": "Fields marked * are required",
+    "required": "(required)",
+    "requestFailed": "Sending failed. Please try again in a moment.",
+    "sending": "Sending…",
+    "matrixCaption": "Impact and effort scores per recommendation (0–100)",
+    "matrixNo": "No.",
+    "matrixRec": "Recommendation",
+    "benchmarkNote": "* Industry-benchmark estimate, not a figure you confirmed",
+    "print": "Print or save as PDF",
+    "printHint": "Press the button to open the print dialog. You can choose \"Save as PDF\" there.",
+    "recommendations": "Recommendations",
+    "wizardTitle": "Diagnosis wizard",
+    "currentStep": "(current step)"
   }
 }

@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { Badge, Button, Field, Input, NumberInput, Select } from "@/components/ui";
+import { Badge, Button, Field, Input, NumberInput, Select, Textarea } from "@/components/ui";
 import { useMsg } from "@/components/useMsg";
 import { openQuestions } from "@/engine/confidence";
 import { benchmarkBottlenecks } from "@/engine/defaults";
@@ -25,10 +25,12 @@ interface StepProps {
 
 const uid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10));
 
-function RemoveBtn({ onClick }: { onClick: () => void }) {
+/** "Remove" button; `item` names what it removes so repeated buttons are distinguishable (WCAG 2.4.6). */
+function RemoveBtn({ onClick, item }: { onClick: () => void; item: string }) {
   const tc = useTranslations("common");
+  const ta = useTranslations("a11y");
   return (
-    <Button type="button" variant="danger" className="px-2 py-1" onClick={onClick}>
+    <Button type="button" variant="danger" className="px-2 py-1" onClick={onClick} aria-label={ta("removeLabel", { item })}>
       {tc("remove")}
     </Button>
   );
@@ -57,13 +59,12 @@ export function BusinessStep({ profile, update }: StepProps) {
         <NumberInput min={0} value={profile.employeeCount || undefined} onValue={(v) => update((p) => ({ ...p, employeeCount: Math.max(0, Math.round(v ?? 0)) }))} />
       </Field>
       <Field label={t("onboarding.goal")} className="sm:col-span-2">
-        <textarea
+        <Textarea
           rows={3}
           maxLength={500}
           value={profile.goal}
           placeholder={t("onboarding.goalPlaceholder")}
           onChange={(e) => update((p) => ({ ...p, goal: e.target.value }))}
-          className="rounded-md border border-line p-3 text-sm"
         />
       </Field>
     </div>
@@ -78,6 +79,7 @@ const salaryMode = (e: Employee): SalaryMode => (e.salary.exact !== undefined ? 
 export function TeamStep({ profile, update }: StepProps) {
   const t = useTranslations();
   const tt = useTranslations("wizard.team");
+  const ta = useTranslations("a11y");
 
   const setEmp = (id: string, patch: Partial<Employee>) =>
     update((p) => ({ ...p, employees: p.employees.map((e) => (e.id === id ? { ...e, ...patch } : e)) }));
@@ -99,74 +101,77 @@ export function TeamStep({ profile, update }: StepProps) {
       <p className="text-sm text-muted">{tt("hint")}</p>
       {profile.employees.map((e, idx) => {
         const mode = salaryMode(e);
+        const who = ta("employeeN", { n: idx + 1 });
         return (
-          <div key={e.id} className="grid gap-3 rounded-md border border-line p-4 sm:grid-cols-6" data-testid="employee-row">
-            <div className="text-sm font-semibold text-muted sm:col-span-6">#{idx + 1}</div>
-            <Field label={tt("role")} className="sm:col-span-2">
-              <Select value={e.role} onChange={(ev) => setEmp(e.id, { role: ev.target.value as Employee["role"] })}>
-                {ROLE_KEYS.map((r) => (
-                  <option key={r} value={r}>
-                    {t(`enum.role.${r}`)}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label={tt("title")} className="sm:col-span-2">
-              <Input value={e.title ?? ""} maxLength={80} onChange={(ev) => setEmp(e.id, { title: ev.target.value || undefined })} />
-            </Field>
-            <Field label={tt("scope")}>
-              <NumberInput min={0} max={100} value={e.scopePct} onValue={(v) => setEmp(e.id, { scopePct: Math.min(100, Math.max(0, v ?? 0)) })} />
-            </Field>
-            <Field label={tt("tenure")}>
-              <NumberInput min={0} max={60} step={0.5} value={e.tenureYears} onValue={(v) => setEmp(e.id, { tenureYears: v })} />
-            </Field>
-            <Field label={tt("salaryMode")} className="sm:col-span-2">
-              <Select
-                value={mode}
-                onChange={(ev) => {
-                  const m = ev.target.value as SalaryMode;
-                  setEmp(e.id, { salary: m === "exact" ? { exact: e.salary.range?.min ?? 0 } : m === "range" ? { range: { min: e.salary.exact ?? 0, max: e.salary.exact ?? 0 } } : {} });
-                }}
-              >
-                <option value="exact">{tt("exact")}</option>
-                <option value="range">{tt("range")}</option>
-                <option value="skip">{tt("skip")}</option>
-              </Select>
-            </Field>
-            {mode === "exact" && (
-              <Field label={tt("salary")} className="sm:col-span-2">
-                <NumberInput min={0} value={e.salary.exact} onValue={(v) => setEmp(e.id, { salary: { exact: v ?? 0 } })} />
+          <fieldset key={e.id} className="min-w-0 rounded-md border border-line p-4" data-testid="employee-row">
+            <legend className="px-1 text-sm font-semibold text-muted">{who}</legend>
+            <div className="grid gap-3 sm:grid-cols-6">
+              <Field label={tt("role")} className="sm:col-span-2">
+                <Select value={e.role} onChange={(ev) => setEmp(e.id, { role: ev.target.value as Employee["role"] })}>
+                  {ROLE_KEYS.map((r) => (
+                    <option key={r} value={r}>
+                      {t(`enum.role.${r}`)}
+                    </option>
+                  ))}
+                </Select>
               </Field>
-            )}
-            {mode === "range" && (
-              <>
-                <Field label={`${tt("salary")} ${tt("min")}`}>
-                  <NumberInput min={0} value={e.salary.range?.min} onValue={(v) => setEmp(e.id, { salary: { range: { min: v ?? 0, max: e.salary.range?.max ?? 0 } } })} />
+              <Field label={tt("title")} className="sm:col-span-2">
+                <Input value={e.title ?? ""} maxLength={80} onChange={(ev) => setEmp(e.id, { title: ev.target.value || undefined })} />
+              </Field>
+              <Field label={tt("scope")}>
+                <NumberInput min={0} max={100} value={e.scopePct} onValue={(v) => setEmp(e.id, { scopePct: Math.min(100, Math.max(0, v ?? 0)) })} />
+              </Field>
+              <Field label={tt("tenure")}>
+                <NumberInput min={0} max={60} step={0.5} value={e.tenureYears} onValue={(v) => setEmp(e.id, { tenureYears: v })} />
+              </Field>
+              <Field label={tt("salaryMode")} className="sm:col-span-2">
+                <Select
+                  value={mode}
+                  onChange={(ev) => {
+                    const m = ev.target.value as SalaryMode;
+                    setEmp(e.id, { salary: m === "exact" ? { exact: e.salary.range?.min ?? 0 } : m === "range" ? { range: { min: e.salary.exact ?? 0, max: e.salary.exact ?? 0 } } : {} });
+                  }}
+                >
+                  <option value="exact">{tt("exact")}</option>
+                  <option value="range">{tt("range")}</option>
+                  <option value="skip">{tt("skip")}</option>
+                </Select>
+              </Field>
+              {mode === "exact" && (
+                <Field label={tt("salary")} className="sm:col-span-2">
+                  <NumberInput min={0} value={e.salary.exact} onValue={(v) => setEmp(e.id, { salary: { exact: v ?? 0 } })} />
                 </Field>
-                <Field label={tt("max")}>
-                  <NumberInput min={0} value={e.salary.range?.max} onValue={(v) => setEmp(e.id, { salary: { range: { min: e.salary.range?.min ?? 0, max: v ?? 0 } } })} />
-                </Field>
-              </>
-            )}
-            {mode === "skip" && <div className="sm:col-span-2" />}
-            <Field label={tt("section14")} hint={idx === 0 ? tt("section14Help") : undefined} className="sm:col-span-2">
-              <Select value={e.section14} onChange={(ev) => setEmp(e.id, { section14: ev.target.value as Section14 })}>
-                <option value="yes">{t("common.yes")}</option>
-                <option value="no">{t("common.no")}</option>
-                <option value="unknown">{t("common.unknown")}</option>
-              </Select>
-            </Field>
-            <label className="flex items-center gap-2 text-sm sm:col-span-2">
-              <input type="checkbox" checked={!!e.revenueFacing} onChange={(ev) => setEmp(e.id, { revenueFacing: ev.target.checked })} />
-              {tt("revenueFacing")}
-            </label>
-            <div className="flex items-end justify-end gap-2 sm:col-span-2">
-              <Button type="button" variant="ghost" onClick={() => add(e)}>
-                {tt("duplicate")}
-              </Button>
-              <RemoveBtn onClick={() => update((p) => ({ ...p, employees: p.employees.filter((x) => x.id !== e.id) }))} />
+              )}
+              {mode === "range" && (
+                <>
+                  <Field label={`${tt("salary")} ${tt("min")}`}>
+                    <NumberInput min={0} value={e.salary.range?.min} onValue={(v) => setEmp(e.id, { salary: { range: { min: v ?? 0, max: e.salary.range?.max ?? 0 } } })} />
+                  </Field>
+                  <Field label={tt("max")}>
+                    <NumberInput min={0} value={e.salary.range?.max} onValue={(v) => setEmp(e.id, { salary: { range: { min: e.salary.range?.min ?? 0, max: v ?? 0 } } })} />
+                  </Field>
+                </>
+              )}
+              {mode === "skip" && <div className="sm:col-span-2" />}
+              <Field label={tt("section14")} hint={idx === 0 ? tt("section14Help") : undefined} className="sm:col-span-2">
+                <Select value={e.section14} onChange={(ev) => setEmp(e.id, { section14: ev.target.value as Section14 })}>
+                  <option value="yes">{t("common.yes")}</option>
+                  <option value="no">{t("common.no")}</option>
+                  <option value="unknown">{t("common.unknown")}</option>
+                </Select>
+              </Field>
+              <label className="flex items-center gap-2 text-sm sm:col-span-2">
+                <input type="checkbox" checked={!!e.revenueFacing} onChange={(ev) => setEmp(e.id, { revenueFacing: ev.target.checked })} />
+                {tt("revenueFacing")}
+              </label>
+              <div className="flex items-end justify-end gap-2 sm:col-span-2">
+                <Button type="button" variant="ghost" onClick={() => add(e)} aria-label={ta("duplicateLabel", { item: who })}>
+                  {tt("duplicate")}
+                </Button>
+                <RemoveBtn item={who} onClick={() => update((p) => ({ ...p, employees: p.employees.filter((x) => x.id !== e.id) }))} />
+              </div>
             </div>
-          </div>
+          </fieldset>
         );
       })}
       <div>
@@ -314,7 +319,7 @@ export function BottlenecksStep({ profile, update }: StepProps) {
             ) : (
               <Badge tone="money">{tb("confirmed")}</Badge>
             )}
-            <RemoveBtn onClick={() => update((p) => ({ ...p, bottlenecks: p.bottlenecks.filter((x) => x.id !== b.id) }))} />
+            <RemoveBtn item={t(`enum.process.${b.process}`)} onClick={() => update((p) => ({ ...p, bottlenecks: p.bottlenecks.filter((x) => x.id !== b.id) }))} />
           </div>
           {b.hoursSource === "benchmark" && <p className="text-xs text-avoid sm:col-span-12">{tb("benchmark")}</p>}
         </div>
@@ -403,7 +408,7 @@ export function TechStep({ profile, update, catalog }: StepProps) {
             </Select>
           </Field>
           <div className="sm:col-span-1">
-            <RemoveBtn onClick={() => update((p) => ({ ...p, subscriptions: p.subscriptions.filter((x) => x.id !== s.id) }))} />
+            <RemoveBtn item={s.name || tt("custom")} onClick={() => update((p) => ({ ...p, subscriptions: p.subscriptions.filter((x) => x.id !== s.id) }))} />
           </div>
         </div>
       ))}
@@ -503,21 +508,25 @@ export function EnrichStep({ profile, update, aiEnabled }: StepProps) {
             }}
           />
         </label>
-        {uploadMsg && <p className="text-sm text-muted" data-testid="upload-msg">{uploadMsg}</p>}
+        <p className="text-sm text-muted empty:hidden" data-testid="upload-msg" role="status">
+          {uploadMsg}
+        </p>
       </section>
 
       <section className="flex flex-col gap-3">
         <Field label={te("freeText")} hint={aiEnabled ? te("aiNote") : te("noAi")}>
-          <textarea rows={5} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} placeholder={te("freeTextPlaceholder")} className="rounded-md border border-line p-3 text-sm" disabled={!aiEnabled} />
+          <Textarea rows={5} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} placeholder={te("freeTextPlaceholder")} disabled={!aiEnabled} />
         </Field>
         <div>
           <Button type="button" variant="secondary" disabled={!aiEnabled || busy || text.trim().length < 10} onClick={analyzeText}>
             {busy ? te("analyzing") : te("analyze")}
           </Button>
         </div>
-        {aiError && <p className="text-sm text-warn">{aiError}</p>}
+        <p className="text-sm text-warn empty:hidden" role="alert">
+          {aiError}
+        </p>
         {sugg && (
-          <div className="flex flex-col gap-2 rounded-md bg-bg p-3 text-sm">
+          <div className="flex flex-col gap-2 rounded-md bg-bg p-3 text-sm" role="region" aria-label={te("suggestions")}>
             <p className="font-medium">{te("suggestions")}</p>
             {sugg.bottlenecks.map((b) => (
               <div key={b.id} className="flex items-center gap-3">
@@ -590,19 +599,23 @@ export function ClarifyStep({ profile, update, aiEnabled }: StepProps) {
         const label = phrasing[q.id] || render(q.message);
         const emp = profile.employees.find((e) => e.id === ref);
         const sub = profile.subscriptions.find((s) => s.id === ref);
+        const ctl = `clarify-${q.id}`;
         return (
           <div key={q.id} className="grid items-end gap-3 rounded-md border border-line p-4 sm:grid-cols-[2fr_1fr]">
-            <p className="text-sm">{label}</p>
+            <label htmlFor={ctl} className="text-sm">
+              {label}
+            </label>
             {kind === "s14" && emp && (
-              <Select value={emp.section14} onChange={(e) => setEmp(emp.id, { section14: e.target.value as Section14 })}>
+              <Select id={ctl} value={emp.section14} onChange={(e) => setEmp(emp.id, { section14: e.target.value as Section14 })}>
                 <option value="unknown">{t("common.unknown")}</option>
                 <option value="yes">{t("common.yes")}</option>
                 <option value="no">{t("common.no")}</option>
               </Select>
             )}
-            {kind === "tenure" && emp && <NumberInput min={0} value={emp.tenureYears} onValue={(v) => setEmp(emp.id, { tenureYears: v })} />}
+            {kind === "tenure" && emp && <NumberInput id={ctl} min={0} value={emp.tenureYears} onValue={(v) => setEmp(emp.id, { tenureYears: v })} />}
             {kind === "usage" && sub && (
               <Select
+                id={ctl}
                 value={sub.usage}
                 onChange={(e) => update((p) => ({ ...p, subscriptions: p.subscriptions.map((s) => (s.id === sub.id ? { ...s, usage: e.target.value as UsageLevel } : s)) }))}
               >
@@ -614,7 +627,7 @@ export function ClarifyStep({ profile, update, aiEnabled }: StepProps) {
               </Select>
             )}
             {q.id === "rev_per_hour" && (
-              <NumberInput min={0} value={profile.settings.revenuePerHourNis} onValue={(v) => update((p) => ({ ...p, settings: { ...p.settings, revenuePerHourNis: v } }))} />
+              <NumberInput id={ctl} min={0} value={profile.settings.revenuePerHourNis} onValue={(v) => update((p) => ({ ...p, settings: { ...p.settings, revenuePerHourNis: v } }))} />
             )}
           </div>
         );

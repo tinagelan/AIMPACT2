@@ -21,6 +21,7 @@ const COLLAPSE_MS = 450;
 
 export function DiagnosisList({ items: initial }: { items: DiagnosisItem[] }) {
   const t = useTranslations("dashboard");
+  const ta = useTranslations("a11y");
   const [items, setItems] = useState(initial);
   const [phase, setPhase] = useState<Record<string, Phase>>({});
   const [pending, setPending] = useState<DiagnosisItem | null>(null);
@@ -32,9 +33,10 @@ export function DiagnosisList({ items: initial }: { items: DiagnosisItem[] }) {
     else dialog.current?.close();
   }, [pending]);
 
+  // Success toasts auto-hide after a generous delay; errors stay until dismissed (WCAG 2.2.1).
   useEffect(() => {
-    if (!toast) return;
-    const h = setTimeout(() => setToast(null), 4000);
+    if (!toast || toast.tone === "error") return;
+    const h = setTimeout(() => setToast(null), 10000);
     return () => clearTimeout(h);
   }, [toast]);
 
@@ -167,12 +169,17 @@ export function DiagnosisList({ items: initial }: { items: DiagnosisItem[] }) {
             role="status"
             data-testid="delete-toast"
             className={cx(
-              "pointer-events-auto rounded-md px-4 py-2 text-sm font-medium shadow-lg",
+              "pointer-events-auto flex items-center gap-3 rounded-md px-4 py-2 text-sm font-medium shadow-lg",
               toast.tone === "ok" ? "bg-ink text-surface" : "bg-warn text-white",
             )}
           >
-            {toast.tone === "ok" ? "✓ " : ""}
-            {toast.text}
+            <span>
+              <span aria-hidden>{toast.tone === "ok" ? "✓ " : ""}</span>
+              {toast.text}
+            </span>
+            <button type="button" onClick={() => setToast(null)} aria-label={ta("dismiss")} className="rounded px-1 text-base leading-none focus-visible:outline-current">
+              <span aria-hidden>×</span>
+            </button>
           </div>
         )}
       </div>

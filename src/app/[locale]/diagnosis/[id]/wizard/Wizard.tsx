@@ -30,6 +30,17 @@ export function Wizard({
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [pending, startTransition] = useTransition();
   const first = useRef(true);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const firstStep = useRef(true);
+
+  // On step change, move focus to the new step's heading so screen readers announce it.
+  useEffect(() => {
+    if (firstStep.current) {
+      firstStep.current = false;
+      return;
+    }
+    heading.current?.focus();
+  }, [step]);
 
   // Autosave (debounced) on every change.
   useEffect(() => {
@@ -64,7 +75,9 @@ export function Wizard({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-4">
-        <h1 className="flex-1 text-2xl font-bold">{t(`steps.${STEPS[step]}`)}</h1>
+        <h1 ref={heading} tabIndex={-1} className="flex-1 text-2xl font-bold focus:outline-none">
+          {t(`steps.${STEPS[step]}`)}
+        </h1>
         <span className="text-sm text-muted" aria-live="polite">
           {status === "saving" ? tc("saving") : status === "saved" ? tc("saved") : status === "error" ? tc("saveError") : ""}
         </span>
@@ -76,10 +89,13 @@ export function Wizard({
             <button
               type="button"
               onClick={() => go(i)}
-              className={cx("h-2 w-full rounded-full", i <= step ? "bg-brand" : "bg-line")}
+              className="flex h-6 w-full items-center rounded-full"
               title={t(`steps.${s}`)}
               aria-label={t(`steps.${s}`)}
-            />
+              aria-current={i === step ? "step" : undefined}
+            >
+              <span aria-hidden className={cx("h-2 w-full rounded-full", i <= step ? "bg-brand" : "bg-line-strong/40")} />
+            </button>
           </li>
         ))}
       </ol>

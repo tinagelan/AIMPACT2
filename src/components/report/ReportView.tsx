@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import { Badge, Card, Num } from "@/components/ui";
+import { Badge, Card, NewTabNote, Num } from "@/components/ui";
 import { formatNis, useMsg } from "@/components/useMsg";
 import type { Horizon, Recommendation } from "@/engine/types";
 import { Link } from "@/i18n/navigation";
@@ -15,7 +15,11 @@ export function SummaryTiles({ report, months }: { report: ViewReport; months: n
   const t = useTranslations("report");
   const tc = useTranslations("common");
   const { totals, locked } = report;
-  const lock = "🔒";
+  const lock = (
+    <span role="img" aria-label={tc("locked")}>
+      🔒
+    </span>
+  );
   const be = totals.roi.breakEvenMonths;
   const timeOnly = totals.roi.monthlyFinancialBenefit === 0 && totals.timeSavedHours > 0;
   return (
@@ -69,8 +73,9 @@ export function ImpactEffortMatrix({ recs }: { recs: Recommendation[] }) {
   };
   const x = scale(recs.map((r) => r.effortScore));
   const y = scale(recs.map((r) => r.impactScore));
+  // Purely visual; the same data is given as a table by MatrixTable (WCAG 1.1.1).
   return (
-    <div className="relative aspect-[2/1] w-full rounded-md border border-line bg-bg" dir="ltr">
+    <div className="relative aspect-[2/1] w-full rounded-md border border-line bg-bg" dir="ltr" aria-hidden>
       <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-line" />
       <div className="absolute inset-y-0 left-1/2 border-s border-dashed border-line" />
       <span className="absolute bottom-1 right-2 text-xs text-muted">{t("effort")} →</span>
@@ -85,6 +90,48 @@ export function ImpactEffortMatrix({ recs }: { recs: Recommendation[] }) {
           {i + 1}
         </span>
       ))}
+    </div>
+  );
+}
+
+/** Text alternative to the impact/effort matrix: number, title and both scores per recommendation. */
+function MatrixTable({ recs }: { recs: Recommendation[] }) {
+  const t = useTranslations("report");
+  const ta = useTranslations("a11y");
+  const render = useMsg();
+  return (
+    <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+      <table className="w-full text-xs">
+        <caption className="px-3 py-2 text-start text-muted">{ta("matrixCaption")}</caption>
+        <thead className="bg-bg text-muted">
+          <tr>
+            <th scope="col" className="px-3 py-2 text-start font-medium">
+              {ta("matrixNo")}
+            </th>
+            <th scope="col" className="px-3 py-2 text-start font-medium">
+              {ta("matrixRec")}
+            </th>
+            <th scope="col" className="px-3 py-2 text-start font-medium">
+              {t("impact")}
+            </th>
+            <th scope="col" className="px-3 py-2 text-start font-medium">
+              {t("effort")}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {recs.map((r, i) => (
+            <tr key={r.id} className="border-t border-line">
+              <td className="num px-3 py-1.5">{i + 1}</td>
+              <th scope="row" className="px-3 py-1.5 text-start font-normal">
+                {render(r.title)}
+              </th>
+              <td className="num px-3 py-1.5">{Math.round(r.impactScore)}</td>
+              <td className="num px-3 py-1.5">{Math.round(r.effortScore)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -108,6 +155,7 @@ export function ReportView({
   const tc = useTranslations("common");
   const tr = useTranslations("enum");
   const tw = useTranslations("wizard.team");
+  const ta = useTranslations("a11y");
   const locale = useLocale();
   const render = useMsg();
   const counted = report.recommendations.filter((r) => r.counted);
@@ -134,6 +182,7 @@ export function ReportView({
                 </Link>
                 <a href={`/${locale}/diagnosis/${diagnosisId}/print`} target="_blank" rel="noopener" className="rounded-md bg-brand px-3 py-2 text-brand-ink">
                   {t("exportPdf")}
+                  <NewTabNote text={ta("newTab")} />
                 </a>
               </>
             )}
@@ -201,6 +250,7 @@ export function ReportView({
               </div>
             ))}
           </div>
+          {report.bottleneckMap.some((b) => b.hoursSource === "benchmark") && <p className="mt-3 text-xs text-muted">{ta("benchmarkNote")}</p>}
         </Card>
       </div>
 
@@ -219,11 +269,7 @@ export function ReportView({
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">{t("matrix")}</h2>
           <ImpactEffortMatrix recs={counted} />
-          <ol className="grid list-decimal gap-1 ps-5 text-xs text-muted sm:grid-cols-2">
-            {counted.map((r) => (
-              <li key={r.id}>{render(r.title)}</li>
-            ))}
-          </ol>
+          <MatrixTable recs={counted} />
         </section>
       )}
 
@@ -236,7 +282,7 @@ export function ReportView({
             <div key={h} className="flex flex-col gap-3">
               <h3 className="font-semibold text-brand">{t(`horizon.${h}`)}</h3>
               {recs.map((r) => (
-                <RecommendationCard key={r.id} r={r} locked={report.locked} months={months} diagnosisId={diagnosisId} implemented={implemented.includes(r.id)} print={print} />
+                <RecommendationCard key={r.id} headingLevel={4} r={r} locked={report.locked} months={months} diagnosisId={diagnosisId} implemented={implemented.includes(r.id)} print={print} />
               ))}
             </div>
           );
@@ -251,7 +297,7 @@ export function ReportView({
               <thead className="bg-bg text-xs text-muted">
                 <tr>
                   {[t("employee"), t("gross"), t("employerCost"), tw("section14"), t("severanceTopUp")].map((h) => (
-                    <th key={h} className="px-3 py-2 text-start font-medium">
+                    <th key={h} scope="col" className="px-3 py-2 text-start font-medium">
                       {h}
                     </th>
                   ))}

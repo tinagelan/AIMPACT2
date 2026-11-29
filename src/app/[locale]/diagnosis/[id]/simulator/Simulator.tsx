@@ -18,6 +18,8 @@ export function Simulator({ id, profile: initial, catalog }: { id: string; profi
   const t = useTranslations("simulator");
   const tc = useTranslations("common");
   const tr = useTranslations("enum");
+  const tr2 = useTranslations("report");
+  const ta = useTranslations("a11y");
   const [profile, setProfile] = useState(initial);
   const [saved, setSaved] = useState(false);
   const [pending, start] = useTransition();
@@ -53,7 +55,14 @@ export function Simulator({ id, profile: initial, catalog }: { id: string; profi
           disabled={pending}
           onClick={() => start(async () => setSaved((await saveScenario(id, { decisions: profile.decisions, settings: profile.settings, employees: profile.employees })).ok))}
         >
-          {saved ? `✓ ${tc("saved")}` : t("saveScenario")}
+          {saved ? (
+            <>
+              <span aria-hidden>✓ </span>
+              {tc("saved")}
+            </>
+          ) : (
+            t("saveScenario")
+          )}
         </Button>
       </div>
 
@@ -65,6 +74,7 @@ export function Simulator({ id, profile: initial, catalog }: { id: string; profi
               min={MIN_EMPLOYER_MULTIPLIER}
               max={MAX_EMPLOYER_MULTIPLIER}
               step={0.01}
+              aria-valuetext={`${Math.round(settings.employerMultiplier * 100)}%`}
               value={settings.employerMultiplier}
               onChange={(e) => setSettings({ employerMultiplier: Number(e.target.value) })}
             />
@@ -96,6 +106,7 @@ export function Simulator({ id, profile: initial, catalog }: { id: string; profi
                     min={0}
                     max={100}
                     step={10}
+                    aria-valuetext={`${e.scopePct}%`}
                     value={e.scopePct}
                     onChange={(ev) => {
                       setSaved(false);
@@ -109,9 +120,15 @@ export function Simulator({ id, profile: initial, catalog }: { id: string; profi
         )}
       </Card>
 
-      <SummaryTiles report={report} months={settings.horizonMonths} />
+      <section aria-labelledby="sim-summary" className="flex flex-col gap-3">
+        <h2 id="sim-summary" className="sr-only">
+          {tr2("summary")}
+        </h2>
+        <SummaryTiles report={report} months={settings.horizonMonths} />
+      </section>
 
       <div className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">{ta("recommendations")}</h2>
         {report.recommendations.map((r) => (
           <RecommendationCard
             key={r.id}
