@@ -14,7 +14,11 @@ export function BenefitChips({ r, locked }: { r: Recommendation; locked: boolean
   const t = useTranslations("report");
   const tc = useTranslations("common");
   const b = r.benefits;
-  const lock = <span aria-label={tc("locked")}>🔒</span>;
+  const lock = (
+    <span role="img" aria-label={tc("locked")}>
+      🔒
+    </span>
+  );
   return (
     <div className="flex flex-wrap gap-2 text-sm">
       {(b.directSavingsNis > 0 || (locked && EXPENSE_KINDS.includes(r.kind))) && (
@@ -112,6 +116,7 @@ export function RecommendationCard({
   controls?: React.ReactNode;
 }) {
   const t = useTranslations("report");
+  const tc = useTranslations("common");
   const render = useMsg();
   const [done, setDone] = useState(implemented);
   const [pending, start] = useTransition();
@@ -149,6 +154,7 @@ export function RecommendationCard({
             <div key={tool.toolId} className="flex flex-wrap gap-2">
               <a href={tool.pricingUrl} target="_blank" rel="noopener noreferrer" className="text-brand underline">
                 {tool.name}
+                <span className="sr-only"> {tc("newTab")}</span>
               </a>
               <span className={tool.stale ? "text-avoid" : "text-muted"}>
                 {tool.lastVerifiedAt && !tool.stale ? t("priceVerified", { date: tool.lastVerifiedAt.slice(0, 10) }) : t("priceUnverified")}
@@ -160,12 +166,18 @@ export function RecommendationCard({
       {!locked && (
         <div className="mt-3">
           {!print && (
-            <button type="button" className="no-print text-sm text-brand underline" onClick={() => setOpen((o) => !o)}>
+            <button
+              type="button"
+              className="no-print text-sm text-brand underline"
+              onClick={() => setOpen((o) => !o)}
+              aria-expanded={open}
+              aria-controls={`rec-details-${r.id}`}
+            >
               {t("steps")} · {t("assumptions")}
             </button>
           )}
           {open && (
-            <div className="mt-2 grid gap-4 text-sm sm:grid-cols-3">
+            <div id={`rec-details-${r.id}`} className="mt-2 grid gap-4 text-sm sm:grid-cols-3">
               <Section title={t("steps")} items={r.steps.map(render)} ordered />
               <Section title={t("assumptions")} items={r.assumptions.map(render)} />
               <Section title={t("changeManagement")} items={[...r.changeManagement, ...r.benefits.quality].map(render)} />

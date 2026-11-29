@@ -15,7 +15,11 @@ export function SummaryTiles({ report, months }: { report: ViewReport; months: n
   const t = useTranslations("report");
   const tc = useTranslations("common");
   const { totals, locked } = report;
-  const lock = "🔒";
+  const lock = (
+    <span role="img" aria-label={tc("locked")}>
+      🔒
+    </span>
+  );
   const be = totals.roi.breakEvenMonths;
   const timeOnly = totals.roi.monthlyFinancialBenefit === 0 && totals.timeSavedHours > 0;
   return (
@@ -70,22 +74,33 @@ export function ImpactEffortMatrix({ recs }: { recs: Recommendation[] }) {
   const x = scale(recs.map((r) => r.effortScore));
   const y = scale(recs.map((r) => r.impactScore));
   return (
-    <div className="relative aspect-[2/1] w-full rounded-md border border-line bg-bg" dir="ltr">
-      <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-line" />
-      <div className="absolute inset-y-0 left-1/2 border-s border-dashed border-line" />
-      <span className="absolute bottom-1 right-2 text-xs text-muted">{t("effort")} →</span>
-      <span className="absolute left-2 top-1 text-xs text-muted">↑ {t("impact")}</span>
-      {recs.map((r, i) => (
-        <span
-          key={r.id}
-          title={render(r.title)}
-          className="absolute flex h-6 w-6 -translate-x-1/2 translate-y-1/2 items-center justify-center rounded-full bg-brand text-xs font-bold text-brand-ink"
-          style={{ left: `${x(r.effortScore)}%`, bottom: `${y(r.impactScore)}%` }}
-        >
-          {i + 1}
-        </span>
-      ))}
-    </div>
+    // The plot is visual only; the same data is in the screen-reader list below and in the numbered list under the matrix.
+    <figure className="m-0">
+      <div className="relative aspect-[2/1] w-full rounded-md border border-line bg-bg" dir="ltr" aria-hidden>
+        <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-line" />
+        <div className="absolute inset-y-0 left-1/2 border-s border-dashed border-line" />
+        <span className="absolute bottom-1 right-2 text-xs text-muted">{t("effort")} →</span>
+        <span className="absolute left-2 top-1 text-xs text-muted">↑ {t("impact")}</span>
+        {recs.map((r, i) => (
+          <span
+            key={r.id}
+            title={render(r.title)}
+            className="absolute flex h-6 w-6 -translate-x-1/2 translate-y-1/2 items-center justify-center rounded-full bg-brand text-xs font-bold text-brand-ink"
+            style={{ left: `${x(r.effortScore)}%`, bottom: `${y(r.impactScore)}%` }}
+          >
+            {i + 1}
+          </span>
+        ))}
+      </div>
+      <figcaption className="sr-only">
+        {t("matrixAlt")}
+        <ol>
+          {recs.map((r, i) => (
+            <li key={r.id}>{t("matrixPoint", { n: i + 1, title: render(r.title), impact: r.impactScore, effort: r.effortScore })}</li>
+          ))}
+        </ol>
+      </figcaption>
+    </figure>
   );
 }
 
@@ -134,6 +149,7 @@ export function ReportView({
                 </Link>
                 <a href={`/${locale}/diagnosis/${diagnosisId}/print`} target="_blank" rel="noopener" className="rounded-md bg-brand px-3 py-2 text-brand-ink">
                   {t("exportPdf")}
+                  <span className="sr-only"> {tc("newTab")}</span>
                 </a>
               </>
             )}
@@ -195,7 +211,7 @@ export function ReportView({
                   <span>{tr(`process.${b.process}`)}</span>
                   <span className="num text-muted">{tc("hoursPerMonth", { value: b.hoursPerMonth })}{b.hoursSource === "benchmark" ? " *" : ""}</span>
                 </div>
-                <div className="h-2 rounded bg-bg">
+                <div className="h-2 rounded bg-bg" aria-hidden>
                   <div className="h-2 rounded bg-time" style={{ width: `${(b.hoursPerMonth / maxHours) * 100}%` }} />
                 </div>
               </div>

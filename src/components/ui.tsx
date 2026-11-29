@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
@@ -37,7 +37,7 @@ export function Field({ label, hint, children, className }: { label: ReactNode; 
   );
 }
 
-const inputCls = "w-full rounded-md border border-line bg-surface px-3 py-2 text-sm focus:border-brand focus:outline-none";
+const inputCls = "w-full rounded-md border border-field bg-surface px-3 py-2 text-sm focus:border-brand";
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={cx(inputCls, props.className)} />;
@@ -59,6 +59,10 @@ export function NumberInput({
       className={cx(inputCls, "text-start", props.className)}
     />
   );
+}
+
+export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea {...props} className={cx(inputCls, "p-3", props.className)} />;
 }
 
 export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {

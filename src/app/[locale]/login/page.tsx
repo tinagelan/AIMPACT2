@@ -29,10 +29,14 @@ function LoginForm() {
   return (
     <Card className="mx-auto max-w-md">
       <h1 className="mb-4 text-xl font-bold">{t("title")}</h1>
-      {params.get("error") && <p className="mb-3 rounded bg-warn-soft p-2 text-sm text-warn">{t("invalid")}</p>}
+      {params.get("error") && (
+        <p role="alert" className="mb-3 rounded bg-warn-soft p-2 text-sm text-warn">
+          {t("invalid")}
+        </p>
+      )}
       {sent ? (
         <div className="flex flex-col gap-3 text-sm">
-          <p>{t("sent")}</p>
+          <p role="status">{t("sent")}</p>
           {devLink && (
             <p className="rounded bg-bg p-2">
               {t("devLink")}{" "}
@@ -47,7 +51,9 @@ function LoginForm() {
           <Field label={t("email")}>
             <Input type="email" required dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} name="email" autoComplete="email" />
           </Field>
-          <Button disabled={busy}>{t("submit")}</Button>
+          <Button disabled={busy} aria-busy={busy}>
+            {t("submit")}
+          </Button>
         </form>
       )}
     </Card>

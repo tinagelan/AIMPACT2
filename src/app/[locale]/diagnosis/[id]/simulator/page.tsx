@@ -4,6 +4,9 @@ import { loadCatalog } from "@/catalog/repository";
 import { redirect } from "@/i18n/navigation";
 import { getOwnedDiagnosis } from "@/lib/diagnosis";
 import { Simulator } from "./Simulator";
+import { pageTitle } from "@/lib/pageTitle";
+
+export const generateMetadata = pageTitle("simulator", "title");
 
 export default async function SimulatorPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, id } = await params;

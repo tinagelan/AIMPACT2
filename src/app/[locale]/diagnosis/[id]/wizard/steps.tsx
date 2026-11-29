@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { Badge, Button, Field, Input, NumberInput, Select } from "@/components/ui";
+import { Badge, Button, Field, Input, NumberInput, Select, Textarea } from "@/components/ui";
 import { useMsg } from "@/components/useMsg";
 import { openQuestions } from "@/engine/confidence";
 import { benchmarkBottlenecks } from "@/engine/defaults";
@@ -25,10 +25,11 @@ interface StepProps {
 
 const uid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10));
 
-function RemoveBtn({ onClick }: { onClick: () => void }) {
+/** `item` names the row, so screen-reader users hear which "Remove" button this is. */
+function RemoveBtn({ onClick, item }: { onClick: () => void; item: string }) {
   const tc = useTranslations("common");
   return (
-    <Button type="button" variant="danger" className="px-2 py-1" onClick={onClick}>
+    <Button type="button" variant="danger" className="px-2 py-1" onClick={onClick} aria-label={tc("removeItem", { item })}>
       {tc("remove")}
     </Button>
   );
@@ -57,13 +58,12 @@ export function BusinessStep({ profile, update }: StepProps) {
         <NumberInput min={0} value={profile.employeeCount || undefined} onValue={(v) => update((p) => ({ ...p, employeeCount: Math.max(0, Math.round(v ?? 0)) }))} />
       </Field>
       <Field label={t("onboarding.goal")} className="sm:col-span-2">
-        <textarea
+        <Textarea
           rows={3}
           maxLength={500}
           value={profile.goal}
           placeholder={t("onboarding.goalPlaceholder")}
           onChange={(e) => update((p) => ({ ...p, goal: e.target.value }))}
-          className="rounded-md border border-line p-3 text-sm"
         />
       </Field>
     </div>
@@ -78,6 +78,7 @@ const salaryMode = (e: Employee): SalaryMode => (e.salary.exact !== undefined ? 
 export function TeamStep({ profile, update }: StepProps) {
   const t = useTranslations();
   const tt = useTranslations("wizard.team");
+  const tw = useTranslations("wizard");
 
   const setEmp = (id: string, patch: Partial<Employee>) =>
     update((p) => ({ ...p, employees: p.employees.map((e) => (e.id === id ? { ...e, ...patch } : e)) }));
@@ -99,9 +100,13 @@ export function TeamStep({ profile, update }: StepProps) {
       <p className="text-sm text-muted">{tt("hint")}</p>
       {profile.employees.map((e, idx) => {
         const mode = salaryMode(e);
+        const rowName = tw("employeeN", { n: idx + 1 });
         return (
-          <div key={e.id} className="grid gap-3 rounded-md border border-line p-4 sm:grid-cols-6" data-testid="employee-row">
-            <div className="text-sm font-semibold text-muted sm:col-span-6">#{idx + 1}</div>
+          <fieldset key={e.id} className="grid gap-3 rounded-md border border-line p-4 sm:grid-cols-6" data-testid="employee-row">
+            <legend className="px-1 text-sm font-semibold text-muted">
+              <span aria-hidden>#{idx + 1}</span>
+              <span className="sr-only">{rowName}</span>
+            </legend>
             <Field label={tt("role")} className="sm:col-span-2">
               <Select value={e.role} onChange={(ev) => setEmp(e.id, { role: ev.target.value as Employee["role"] })}>
                 {ROLE_KEYS.map((r) => (
@@ -161,12 +166,12 @@ export function TeamStep({ profile, update }: StepProps) {
               {tt("revenueFacing")}
             </label>
             <div className="flex items-end justify-end gap-2 sm:col-span-2">
-              <Button type="button" variant="ghost" onClick={() => add(e)}>
+              <Button type="button" variant="ghost" onClick={() => add(e)} aria-label={tw("duplicateItem", { item: rowName })}>
                 {tt("duplicate")}
               </Button>
-              <RemoveBtn onClick={() => update((p) => ({ ...p, employees: p.employees.filter((x) => x.id !== e.id) }))} />
+              <RemoveBtn item={rowName} onClick={() => update((p) => ({ ...p, employees: p.employees.filter((x) => x.id !== e.id) }))} />
             </div>
-          </div>
+          </fieldset>
         );
       })}
       <div>
@@ -242,6 +247,7 @@ export function TeamStep({ profile, update }: StepProps) {
 export function BottlenecksStep({ profile, update }: StepProps) {
   const t = useTranslations();
   const tb = useTranslations("wizard.bottlenecks");
+  const tw = useTranslations("wizard");
 
   const setB = (id: string, patch: Partial<Bottleneck>) =>
     update((p) => ({ ...p, bottlenecks: p.bottlenecks.map((b) => (b.id === id ? { ...b, ...patch } : b)) }));
@@ -271,8 +277,8 @@ export function BottlenecksStep({ profile, update }: StepProps) {
           </Button>
         </div>
       )}
-      {profile.bottlenecks.map((b) => (
-        <div key={b.id} className="grid items-end gap-3 rounded-md border border-line p-4 sm:grid-cols-12" data-testid="bottleneck-row">
+      {profile.bottlenecks.map((b, idx) => (
+        <div key={b.id} role="group" aria-label={`${t(`enum.process.${b.process}`)}, ${tw("rowN", { n: idx + 1 })}`} className="grid items-end gap-3 rounded-md border border-line p-4 sm:grid-cols-12" data-testid="bottleneck-row">
           <Field label={tb("process")} className="sm:col-span-3">
             <Select value={b.process} onChange={(e) => setB(b.id, { process: e.target.value as ProcessKey })}>
               {PROCESS_KEYS.map((pk) => (
@@ -308,15 +314,15 @@ export function BottlenecksStep({ profile, update }: StepProps) {
           </Field>
           <div className="flex items-center gap-2 sm:col-span-2">
             {b.hoursSource === "benchmark" ? (
-              <Button type="button" variant="secondary" className="px-2 py-1 text-xs" onClick={() => setB(b.id, { hoursSource: "user" })} title={tb("benchmark")}>
+              <Button type="button" variant="secondary" className="px-2 py-1 text-xs" onClick={() => setB(b.id, { hoursSource: "user" })} aria-describedby={`bm-${b.id}`}>
                 {tb("confirm")}
               </Button>
             ) : (
               <Badge tone="money">{tb("confirmed")}</Badge>
             )}
-            <RemoveBtn onClick={() => update((p) => ({ ...p, bottlenecks: p.bottlenecks.filter((x) => x.id !== b.id) }))} />
+            <RemoveBtn item={`${t(`enum.process.${b.process}`)}, ${tw("rowN", { n: idx + 1 })}`} onClick={() => update((p) => ({ ...p, bottlenecks: p.bottlenecks.filter((x) => x.id !== b.id) }))} />
           </div>
-          {b.hoursSource === "benchmark" && <p className="text-xs text-avoid sm:col-span-12">{tb("benchmark")}</p>}
+          {b.hoursSource === "benchmark" && <p id={`bm-${b.id}`} className="text-xs text-avoid sm:col-span-12">{tb("benchmark")}</p>}
         </div>
       ))}
       <div>
@@ -342,14 +348,15 @@ export function BottlenecksStep({ profile, update }: StepProps) {
 export function TechStep({ profile, update, catalog }: StepProps) {
   const t = useTranslations();
   const tt = useTranslations("wizard.tech");
+  const tw = useTranslations("wizard");
   const setS = (id: string, patch: Partial<Subscription>) =>
     update((p) => ({ ...p, subscriptions: p.subscriptions.map((s) => (s.id === id ? { ...s, ...patch } : s)) }));
 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted">{tt("hint")}</p>
-      {profile.subscriptions.map((s) => (
-        <div key={s.id} className="grid items-end gap-3 rounded-md border border-line p-4 sm:grid-cols-12" data-testid="software-row">
+      {profile.subscriptions.map((s, idx) => (
+        <div key={s.id} role="group" aria-label={`${s.name || tt("custom")}, ${tw("rowN", { n: idx + 1 })}`} className="grid items-end gap-3 rounded-md border border-line p-4 sm:grid-cols-12" data-testid="software-row">
           <Field label={tt("tool")} className="sm:col-span-3">
             <Select
               value={s.toolId ?? "__custom"}
@@ -403,7 +410,7 @@ export function TechStep({ profile, update, catalog }: StepProps) {
             </Select>
           </Field>
           <div className="sm:col-span-1">
-            <RemoveBtn onClick={() => update((p) => ({ ...p, subscriptions: p.subscriptions.filter((x) => x.id !== s.id) }))} />
+            <RemoveBtn item={`${s.name || tt("custom")}, ${tw("rowN", { n: idx + 1 })}`} onClick={() => update((p) => ({ ...p, subscriptions: p.subscriptions.filter((x) => x.id !== s.id) }))} />
           </div>
         </div>
       ))}
@@ -437,6 +444,7 @@ interface Suggestions {
 export function EnrichStep({ profile, update, aiEnabled }: StepProps) {
   const t = useTranslations();
   const te = useTranslations("wizard.enrich");
+  const tw = useTranslations("wizard");
   const locale = useLocale();
   const [uploadMsg, setUploadMsg] = useState<string>();
   const [text, setText] = useState("");
@@ -503,19 +511,19 @@ export function EnrichStep({ profile, update, aiEnabled }: StepProps) {
             }}
           />
         </label>
-        {uploadMsg && <p className="text-sm text-muted" data-testid="upload-msg">{uploadMsg}</p>}
+        <p role="status" className="text-sm text-muted empty:hidden" data-testid="upload-msg">{uploadMsg}</p>
       </section>
 
       <section className="flex flex-col gap-3">
         <Field label={te("freeText")} hint={aiEnabled ? te("aiNote") : te("noAi")}>
-          <textarea rows={5} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} placeholder={te("freeTextPlaceholder")} className="rounded-md border border-line p-3 text-sm" disabled={!aiEnabled} />
+          <Textarea rows={5} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} placeholder={te("freeTextPlaceholder")} disabled={!aiEnabled} />
         </Field>
         <div>
-          <Button type="button" variant="secondary" disabled={!aiEnabled || busy || text.trim().length < 10} onClick={analyzeText}>
+          <Button type="button" variant="secondary" disabled={!aiEnabled || busy || text.trim().length < 10} onClick={analyzeText} aria-busy={busy}>
             {busy ? te("analyzing") : te("analyze")}
           </Button>
         </div>
-        {aiError && <p className="text-sm text-warn">{aiError}</p>}
+        <p role="alert" className="text-sm text-warn empty:hidden">{aiError}</p>
         {sugg && (
           <div className="flex flex-col gap-2 rounded-md bg-bg p-3 text-sm">
             <p className="font-medium">{te("suggestions")}</p>
@@ -524,7 +532,7 @@ export function EnrichStep({ profile, update, aiEnabled }: StepProps) {
                 <span className="flex-1">
                   {t(`enum.process.${b.process}`)} · {b.hoursPerWeek > 0 ? t("common.hours", { value: b.hoursPerWeek }) : "?"}
                 </span>
-                <Button type="button" variant="secondary" className="px-2 py-1" onClick={() => take("bottlenecks", b)}>
+                <Button type="button" variant="secondary" className="px-2 py-1" onClick={() => take("bottlenecks", b)} aria-label={tw("acceptItem", { item: t(`enum.process.${b.process}`) })}>
                   {te("accept")}
                 </Button>
               </div>
@@ -532,7 +540,7 @@ export function EnrichStep({ profile, update, aiEnabled }: StepProps) {
             {sugg.subscriptions.map((s) => (
               <div key={s.id} className="flex items-center gap-3">
                 <span className="flex-1">{s.name}{s.monthlyCostNis > 0 ? ` · ₪${s.monthlyCostNis}` : ""}</span>
-                <Button type="button" variant="secondary" className="px-2 py-1" onClick={() => take("subscriptions", s)}>
+                <Button type="button" variant="secondary" className="px-2 py-1" onClick={() => take("subscriptions", s)} aria-label={tw("acceptItem", { item: s.name })}>
                   {te("accept")}
                 </Button>
               </div>
@@ -540,7 +548,7 @@ export function EnrichStep({ profile, update, aiEnabled }: StepProps) {
             {sugg.employees.map((e) => (
               <div key={e.id} className="flex items-center gap-3">
                 <span className="flex-1">{t(`enum.role.${e.role}`)}{e.title ? ` · ${e.title}` : ""}</span>
-                <Button type="button" variant="secondary" className="px-2 py-1" onClick={() => take("employees", e)}>
+                <Button type="button" variant="secondary" className="px-2 py-1" onClick={() => take("employees", e)} aria-label={tw("acceptItem", { item: t(`enum.role.${e.role}`) })}>
                   {te("accept")}
                 </Button>
               </div>
@@ -592,17 +600,20 @@ export function ClarifyStep({ profile, update, aiEnabled }: StepProps) {
         const sub = profile.subscriptions.find((s) => s.id === ref);
         return (
           <div key={q.id} className="grid items-end gap-3 rounded-md border border-line p-4 sm:grid-cols-[2fr_1fr]">
-            <p className="text-sm">{label}</p>
+            <label htmlFor={`q-${q.id}`} className="text-sm">
+              {label}
+            </label>
             {kind === "s14" && emp && (
-              <Select value={emp.section14} onChange={(e) => setEmp(emp.id, { section14: e.target.value as Section14 })}>
+              <Select id={`q-${q.id}`} value={emp.section14} onChange={(e) => setEmp(emp.id, { section14: e.target.value as Section14 })}>
                 <option value="unknown">{t("common.unknown")}</option>
                 <option value="yes">{t("common.yes")}</option>
                 <option value="no">{t("common.no")}</option>
               </Select>
             )}
-            {kind === "tenure" && emp && <NumberInput min={0} value={emp.tenureYears} onValue={(v) => setEmp(emp.id, { tenureYears: v })} />}
+            {kind === "tenure" && emp && <NumberInput id={`q-${q.id}`} min={0} value={emp.tenureYears} onValue={(v) => setEmp(emp.id, { tenureYears: v })} />}
             {kind === "usage" && sub && (
               <Select
+                id={`q-${q.id}`}
                 value={sub.usage}
                 onChange={(e) => update((p) => ({ ...p, subscriptions: p.subscriptions.map((s) => (s.id === sub.id ? { ...s, usage: e.target.value as UsageLevel } : s)) }))}
               >
@@ -614,7 +625,7 @@ export function ClarifyStep({ profile, update, aiEnabled }: StepProps) {
               </Select>
             )}
             {q.id === "rev_per_hour" && (
-              <NumberInput min={0} value={profile.settings.revenuePerHourNis} onValue={(v) => update((p) => ({ ...p, settings: { ...p.settings, revenuePerHourNis: v } }))} />
+              <NumberInput id={`q-${q.id}`} min={0} value={profile.settings.revenuePerHourNis} onValue={(v) => update((p) => ({ ...p, settings: { ...p.settings, revenuePerHourNis: v } }))} />
             )}
           </div>
         );

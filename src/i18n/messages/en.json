@@ -26,7 +26,13 @@
     "finish": "Finish",
     "dashboard": "My diagnoses",
     "pricing": "Pricing",
-    "admin": "Admin"
+    "admin": "Admin",
+    "skipToContent": "Skip to main content",
+    "mainNav": "Main navigation",
+    "newTab": "(opens in a new tab)",
+    "removeItem": "Remove {item}",
+    "accessibility": "Accessibility statement",
+    "footerNav": "Footer links"
   },
   "landing": {
     "title": "Where is your business losing time and money?",
@@ -175,7 +181,14 @@
       "none": "No open questions — you're ready for the report.",
       "revenuePerHour": "Revenue per sales/service hour (₪)",
       "generate": "See the report"
-    }
+    },
+    "pageTitle": "Diagnosis questionnaire",
+    "progress": "Diagnosis progress",
+    "goToStep": "Go to step {n}: {name}",
+    "employeeN": "Employee {n}",
+    "duplicateItem": "Duplicate {item}",
+    "acceptItem": "Add suggestion: {item}",
+    "rowN": "row {n}"
   },
   "report": {
     "title": "Diagnostic report",
@@ -243,7 +256,10 @@
     "editAnswers": "Edit answers",
     "openQuestions": "Open questions",
     "employee": "Employee",
-    "timeOnly": "Time savings only — not counted as money. Confirm a position reduction or a revenue redirect in the simulator to see financial ROI."
+    "timeOnly": "Time savings only — not counted as money. Confirm a position reduction or a revenue redirect in the simulator to see financial ROI.",
+    "matrixAlt": "Impact versus effort matrix. Each recommendation is described in the list below.",
+    "matrixPoint": "{n}. {title}: impact {impact}, effort {effort}",
+    "toggleDetails": "Recommendation details: {title}"
   },
   "simulator": {
     "title": "ROI simulator",
@@ -539,5 +555,37 @@
     "process_first": "Some bottlenecks can be fixed by changing the workflow, before buying any technology.",
     "hire_alternative": "There may be an alternative to the hire you're planning.",
     "not_only_ai": "Several fixes don't require AI at all — standard automation is enough."
+  },
+  "accessibility": {
+    "title": "Accessibility statement",
+    "intro": "We are committed to giving every user equal access, including people with disabilities, and we work to keep this site and app accessible and easy to use.",
+    "standardTitle": "Conformance level",
+    "standard": "This site is designed to meet the Israeli Equal Rights for Persons with Disabilities (Service Accessibility Adjustments) Regulations, 2013, and Israeli Standard IS 5568 (based on WCAG 2.0) at level AA.",
+    "doneTitle": "What we have done",
+    "done1": "Full keyboard navigation, with a clearly visible focus indicator.",
+    "done2": "A \"Skip to main content\" link at the top of every page.",
+    "done3": "Labels on every form field, and save, error and confirmation messages announced to screen readers.",
+    "done4": "A logical heading structure, labelled navigation regions, and correct language and direction (Hebrew right-to-left, English left-to-right).",
+    "done5": "AA-level color contrast, and no information conveyed by color alone.",
+    "done6": "A text alternative for charts and for the impact versus effort matrix.",
+    "done7": "Respect for the system's reduced-motion setting, and text that can be enlarged to 200% without losing content.",
+    "howTitle": "How to use the site",
+    "how1": "Tab and Shift+Tab: move between links, buttons and fields.",
+    "how2": "Enter or Space: activate a button or tick a box. Arrow keys: choose in lists and sliders.",
+    "how3": "Esc: close dialogs.",
+    "how4": "Ctrl and + (Cmd and + on a Mac): zoom in.",
+    "limitsTitle": "Known limitations",
+    "limits1": "The PDF made by exporting a report is produced by your browser and may not be fully tagged. All report content is also available on the accessible report page.",
+    "limits2": "Links to software vendors' pricing pages lead to external sites that we do not control.",
+    "limits3": "Files that users upload (CSV and Excel) are read as they are, and their accessibility is up to whoever created them.",
+    "limitsAlt": "If you find content that is not accessible, we will gladly provide the information another way. Please contact our accessibility coordinator below.",
+    "contactTitle": "Contact our accessibility coordinator",
+    "contactIntro": "Found a problem? We want to hear about it. Please describe the problem, the page where you found it, and the browser and assistive technology you used.",
+    "contactName": "Name",
+    "contactPhone": "Phone",
+    "contactEmail": "Email",
+    "contactAddress": "Address",
+    "contactMissing": "Accessibility coordinator details have not been configured yet.",
+    "updated": "This statement was last updated on {date}."
   }
 }

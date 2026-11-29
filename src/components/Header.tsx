@@ -14,7 +14,7 @@ export async function Header() {
         <Link href="/" className="text-lg font-bold text-brand">
           {t("appName")}
         </Link>
-        <nav className="flex flex-1 flex-wrap items-center gap-4 text-sm text-muted">
+        <nav aria-label={t("mainNav")} className="flex flex-1 flex-wrap items-center gap-4 text-sm text-muted">
           {user && <Link href="/app">{t("dashboard")}</Link>}
           <Link href="/pricing">{t("pricing")}</Link>
           {user && isAdmin(user.email) && <Link href="/admin/catalog">{t("admin")}</Link>}
