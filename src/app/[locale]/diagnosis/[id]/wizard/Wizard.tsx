@@ -30,6 +30,8 @@ export function Wizard({
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [pending, startTransition] = useTransition();
   const first = useRef(true);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const moved = useRef(false);
 
   // Autosave (debounced) on every change.
   useEffect(() => {
@@ -45,7 +47,14 @@ export function Wizard({
     return () => clearTimeout(h);
   }, [profile, step, id]);
 
+  // After a step change, move focus to the new step's heading so keyboard and
+  // screen-reader users start at the top of the new content (WCAG 2.4.3).
+  useEffect(() => {
+    if (moved.current) heading.current?.focus();
+  }, [step]);
+
   function go(next: number) {
+    moved.current = true;
     setStep(next);
     window.history.replaceState(null, "", `?step=${next}`);
     window.scrollTo({ top: 0 });
@@ -64,22 +73,25 @@ export function Wizard({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-4">
-        <h1 className="flex-1 text-2xl font-bold">{t(`steps.${STEPS[step]}`)}</h1>
-        <span className="text-sm text-muted" aria-live="polite">
+        <h1 ref={heading} tabIndex={-1} className="flex-1 text-2xl font-bold focus:outline-none">{t(`steps.${STEPS[step]}`)}</h1>
+        <span className="text-sm text-muted" role="status">
           {status === "saving" ? tc("saving") : status === "saved" ? tc("saved") : status === "error" ? tc("saveError") : ""}
         </span>
       </div>
 
-      <ol className="grid grid-cols-6 gap-1" aria-label={t("stepOf", { current: step + 1, total: STEPS.length })}>
+      <ol className="grid grid-cols-6 gap-1" aria-label={t("progress")}>
         {STEPS.map((s, i) => (
           <li key={s}>
             <button
               type="button"
               onClick={() => go(i)}
-              className={cx("h-2 w-full rounded-full", i <= step ? "bg-brand" : "bg-line")}
+              className="flex h-6 w-full items-center"
               title={t(`steps.${s}`)}
-              aria-label={t(`steps.${s}`)}
-            />
+              aria-label={t("goToStep", { n: i + 1, name: t(`steps.${s}`) })}
+              aria-current={i === step ? "step" : undefined}
+            >
+              <span className={cx("h-2 w-full rounded-full", i <= step ? "bg-brand" : "bg-field")} aria-hidden />
+            </button>
           </li>
         ))}
       </ol>

@@ -55,6 +55,9 @@ export function Simulator({ id, profile: initial, catalog }: { id: string; profi
         >
           {saved ? `✓ ${tc("saved")}` : t("saveScenario")}
         </Button>
+        <span role="status" className="sr-only">
+          {saved ? tc("saved") : ""}
+        </span>
       </div>
 
       <Card>
@@ -66,6 +69,7 @@ export function Simulator({ id, profile: initial, catalog }: { id: string; profi
               max={MAX_EMPLOYER_MULTIPLIER}
               step={0.01}
               value={settings.employerMultiplier}
+              aria-valuetext={`${Math.round(settings.employerMultiplier * 100)}%`}
               onChange={(e) => setSettings({ employerMultiplier: Number(e.target.value) })}
             />
           </Field>
@@ -97,6 +101,7 @@ export function Simulator({ id, profile: initial, catalog }: { id: string; profi
                     max={100}
                     step={10}
                     value={e.scopePct}
+                    aria-valuetext={`${e.scopePct}%`}
                     onChange={(ev) => {
                       setSaved(false);
                       setProfile((p) => ({ ...p, employees: p.employees.map((x) => (x.id === e.id ? { ...x, scopePct: Number(ev.target.value) } : x)) }));

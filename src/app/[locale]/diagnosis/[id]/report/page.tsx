@@ -3,6 +3,9 @@ import { setRequestLocale } from "next-intl/server";
 import { ReportView } from "@/components/report/ReportView";
 import { db } from "@/lib/db";
 import { buildReport } from "@/lib/diagnosis";
+import { pageTitle } from "@/lib/pageTitle";
+
+export const generateMetadata = pageTitle("report", "title");
 
 export default async function ReportPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, id } = await params;

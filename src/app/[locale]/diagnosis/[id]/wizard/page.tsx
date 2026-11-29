@@ -7,6 +7,9 @@ import { WELCOME_COOKIE } from "@/lib/welcome";
 import { aiEnabled } from "@/ai/client";
 import { Celebration } from "@/components/Celebration";
 import { Wizard } from "./Wizard";
+import { pageTitle } from "@/lib/pageTitle";
+
+export const generateMetadata = pageTitle("wizard", "pageTitle");
 
 export default async function WizardPage({
   params,

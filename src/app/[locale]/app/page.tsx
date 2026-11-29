@@ -3,6 +3,9 @@ import { Link, redirect } from "@/i18n/navigation";
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { DiagnosisList } from "./DiagnosisList";
+import { pageTitle } from "@/lib/pageTitle";
+
+export const generateMetadata = pageTitle("dashboard", "title");
 
 export default async function Dashboard({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;

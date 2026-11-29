@@ -2,6 +2,9 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Card } from "@/components/ui";
 import { PRICE_NIS } from "@/paywall/payments";
 import { UnlockButton } from "./UnlockButton";
+import { pageTitle } from "@/lib/pageTitle";
+
+export const generateMetadata = pageTitle("pricing", "title");
 
 export default async function Pricing({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ d?: string }> }) {
   const { locale } = await params;
