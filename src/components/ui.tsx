@@ -97,7 +97,7 @@ export function NewTabNote({ text }: { text: string }) {
 export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "money" | "time" | "avoid" | "warn" | "brand" }) {
   const styles = {
     neutral: "bg-bg text-muted border-line",
-    money: "bg-brand-soft text-money border-transparent",
+    money: "bg-money-soft text-money border-transparent",
     time: "bg-time-soft text-time border-transparent",
     avoid: "bg-avoid-soft text-avoid border-transparent",
     warn: "bg-warn-soft text-warn border-transparent",

@@ -14,7 +14,7 @@ export function LanguageSwitch({ label }: { label: string }) {
     <button
       type="button"
       lang={other}
-      className="rounded border border-line px-2 py-1 text-sm text-muted hover:text-ink"
+      className="rounded border border-navy-muted/50 px-2 py-1 text-sm text-navy-muted hover:border-navy-muted hover:text-navy-ink"
       onClick={() => {
         const qs = search.toString();
         router.replace(qs ? `${pathname}?${qs}` : pathname, { locale: other });
