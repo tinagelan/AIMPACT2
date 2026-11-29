@@ -87,7 +87,8 @@
   },
   "celebration": {
     "title": "One step closer to career success",
-    "cta": "Let's go"
+    "body": "Your account is ready and your diagnosis has started. In six short steps we'll gather your business details, and at the end you'll get a tailored recommendations report. You can stop at any point; your progress is saved.",
+    "cta": "Begin the diagnosis"
   },
   "wizard": {
     "stepOf": "Step {current} of {total}",

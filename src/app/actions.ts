@@ -12,7 +12,7 @@ import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getOwnedDiagnosis } from "@/lib/diagnosis";
 import { track } from "@/lib/events";
-import { WELCOME_COOKIE } from "@/lib/welcome";
+import { REPORT_CONFETTI_COOKIE, WELCOME_COOKIE } from "@/lib/welcome";
 import { profileSchema, VERTICALS } from "@/lib/profileSchema";
 import { paymentProvider, PRICE_NIS } from "@/paywall/payments";
 
@@ -63,6 +63,9 @@ export async function completeDiagnosis(id: string, locale: string) {
   const catalog = await loadCatalog();
   const report = analyze(owned.profile, catalog);
   const first = owned.diagnosis.status !== "completed";
+  // A user who has never completed a diagnosis is finishing sign-up: their first report gets confetti.
+  const firstEver =
+    first && (await db.diagnosis.count({ where: { status: "completed", org: { ownerId: owned.user.id } } })) === 0;
   await db.$transaction([
     db.diagnosis.update({ where: { id }, data: { status: "completed", completedAt: owned.diagnosis.completedAt ?? new Date() } }),
     db.report.create({
@@ -78,6 +81,10 @@ export async function completeDiagnosis(id: string, locale: string) {
   if (first) {
     const minutes = (Date.now() - owned.diagnosis.startedAt.getTime()) / 60000;
     await track("report_reached", { userId: owned.user.id, diagnosisId: id, props: { minutes } });
+  }
+  if (firstEver) {
+    // Read once by the report page; the confetti deletes it, so a refresh doesn't replay it.
+    (await cookies()).set(REPORT_CONFETTI_COOKIE, id, { path: "/", maxAge: 120, sameSite: "lax" });
   }
   redirect(`/${locale}/diagnosis/${id}/report`);
 }
