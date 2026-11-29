@@ -99,8 +99,12 @@ test("double-clicking Start creates a single diagnosis", async ({ page }) => {
   await expect(page.getByTestId("diagnosis-card")).toHaveCount(1);
 });
 
-/** First diagnosis after sign-up shows confetti and a welcome message once; later diagnoses don't. */
-test("new user sees a celebration on their first diagnosis only", async ({ page }) => {
+/**
+ * Sign-up flow: the first diagnosis opens with a welcome message (no confetti); the confetti
+ * plays once, when the new user finishes the wizard and reaches their first report.
+ * Neither repeats on reload or for later diagnoses.
+ */
+test("new user: welcome message on the first diagnosis, confetti on the first report only", async ({ page }) => {
   await signIn(page, `e2e-welcome-${Date.now()}@example.test`);
 
   await page.goto("/en/app/new");
@@ -109,19 +113,41 @@ test("new user sees a celebration on their first diagnosis only", async ({ page 
   await expect(page).toHaveURL(/wizard/);
   const dialog = page.getByTestId("celebration");
   await expect(dialog).toContainText("One step closer to career success");
+  await expect(dialog).toContainText("six short steps");
+  await expect(page.getByTestId("confetti")).toHaveCount(0);
   await page.waitForTimeout(1500); // past the wizard's autosave, whose server refresh must not close the dialog
   await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name: "Let's go" }).click();
+  await dialog.getByRole("button", { name: "Begin the diagnosis" }).click();
   await expect(dialog).toBeHidden();
 
-  await page.reload();
-  await expect(page.getByRole("button", { name: "Next", exact: true })).toBeVisible();
-  await expect(page.getByTestId("celebration")).toHaveCount(0);
+  // Six steps with "Next", then "See the report".
+  for (let i = 0; i < 5; i++) await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByTestId("see-report").click();
+  await expect(page).toHaveURL(/report$/);
+  await expect(page.getByTestId("confetti")).toBeVisible();
+  const reportUrl = page.url();
 
+  await page.reload();
+  await expect(page.locator("h1")).toBeVisible();
+  await expect(page.getByTestId("confetti")).toHaveCount(0);
+
+  // Generating the same report again doesn't replay it.
+  await page.goto(reportUrl.replace(/report$/, "wizard?step=5"));
+  await page.getByTestId("see-report").click();
+  await expect(page).toHaveURL(/report$/);
+  await expect(page.locator("h1")).toBeVisible();
+  await expect(page.getByTestId("confetti")).toHaveCount(0);
+
+  // A second diagnosis gets neither.
   await page.goto("/en/app/new");
   await page.locator('input[name="orgName"]').fill("Second Ltd");
   await page.getByRole("button", { name: "Start the diagnosis" }).click();
   await expect(page).toHaveURL(/wizard/);
   await expect(page.getByRole("button", { name: "Next", exact: true })).toBeVisible();
   await expect(page.getByTestId("celebration")).toHaveCount(0);
+  await page.goto(page.url().replace(/\?.*$/, "") + "?step=5");
+  await page.getByTestId("see-report").click();
+  await expect(page).toHaveURL(/report$/);
+  await expect(page.locator("h1")).toBeVisible();
+  await expect(page.getByTestId("confetti")).toHaveCount(0);
 });
