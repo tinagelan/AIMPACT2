@@ -3,9 +3,11 @@ import { Heebo } from "next/font/google";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { AccessibilityMenu } from "@/components/AccessibilityMenu";
 import { Header } from "@/components/Header";
 import { Link } from "@/i18n/navigation";
 import { isRtl, routing } from "@/i18n/routing";
+import { A11Y_BOOT_SCRIPT } from "@/lib/a11ySettings";
 import "../globals.css";
 
 const heebo = Heebo({ subsets: ["hebrew", "latin"], variable: "--font-heebo" });
@@ -29,7 +31,12 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const t = await getTranslations("a11y");
 
   return (
-    <html lang={locale} dir={isRtl(locale) ? "rtl" : "ltr"}>
+    // suppressHydrationWarning: the head script below adds the visitor's accessibility classes before React hydrates.
+    <html lang={locale} dir={isRtl(locale) ? "rtl" : "ltr"} suppressHydrationWarning>
+      <head>
+        {/* Applies saved accessibility-menu settings before first paint, so there's no flash of the default look. */}
+        <script dangerouslySetInnerHTML={{ __html: A11Y_BOOT_SCRIPT }} />
+      </head>
       <body className={`${heebo.variable} antialiased flex min-h-screen flex-col`}>
         <a
           href="#main"
@@ -43,12 +50,14 @@ export default async function LocaleLayout({ children, params }: { children: Rea
             {children}
           </main>
           <footer className="no-print border-t border-line bg-surface">
-            <div className="mx-auto flex max-w-6xl flex-wrap gap-4 px-4 py-4 text-sm text-muted">
+            {/* pr-20 keeps the footer clear of the floating accessibility button in the bottom-right corner. */}
+            <div className="mx-auto flex max-w-6xl flex-wrap gap-4 py-4 pl-4 pr-20 text-sm text-muted">
               <Link href="/accessibility" className="underline hover:text-ink">
                 {t("statement")}
               </Link>
             </div>
           </footer>
+          <AccessibilityMenu />
         </NextIntlClientProvider>
       </body>
     </html>
