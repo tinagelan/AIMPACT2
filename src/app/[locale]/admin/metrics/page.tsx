@@ -3,6 +3,9 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Card } from "@/components/ui";
 import { currentUser, isAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { pageTitle } from "@/lib/metadata";
+
+export const generateMetadata = pageTitle("admin", "metrics");
 
 function median(xs: number[]): number | null {
   if (xs.length === 0) return null;

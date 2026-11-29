@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toggleImplemented } from "@/app/actions";
-import { Badge, Button, Card, Num } from "@/components/ui";
+import { Badge, Button, Card, NewTabNote, Num } from "@/components/ui";
 import { formatNis, useMsg } from "@/components/useMsg";
 import type { Recommendation } from "@/engine/types";
 
@@ -14,7 +14,11 @@ export function BenefitChips({ r, locked }: { r: Recommendation; locked: boolean
   const t = useTranslations("report");
   const tc = useTranslations("common");
   const b = r.benefits;
-  const lock = <span aria-label={tc("locked")}>🔒</span>;
+  const lock = (
+    <span role="img" aria-label={tc("locked")}>
+      🔒
+    </span>
+  );
   return (
     <div className="flex flex-wrap gap-2 text-sm">
       {(b.directSavingsNis > 0 || (locked && EXPENSE_KINDS.includes(r.kind))) && (
@@ -102,6 +106,7 @@ export function RecommendationCard({
   implemented,
   print,
   controls,
+  headingLevel = 3,
 }: {
   r: Recommendation;
   locked: boolean;
@@ -110,17 +115,24 @@ export function RecommendationCard({
   implemented: boolean;
   print?: boolean;
   controls?: React.ReactNode;
+  /** Level of the card title, so it nests under the surrounding section heading. */
+  headingLevel?: 3 | 4;
 }) {
   const t = useTranslations("report");
+  const ta = useTranslations("a11y");
+  const H = `h${headingLevel}` as "h3" | "h4";
+  const detailsId = `rec-details-${r.id}`;
   const render = useMsg();
   const [done, setDone] = useState(implemented);
   const [pending, start] = useTransition();
   const [open, setOpen] = useState(!!print);
 
   return (
-    <Card className={r.counted ? "" : "opacity-75"}>
+    <Card className={r.counted ? "" : "border-dashed bg-bg"}>
       <div className="flex flex-wrap items-start gap-2">
-        <h3 className="flex-1 font-semibold" data-testid="rec-title">{render(r.title)}</h3>
+        <H className="flex-1 font-semibold" data-testid="rec-title">
+          {render(r.title)}
+        </H>
         {!r.counted && <Badge>{t("alternative")}</Badge>}
         {r.tools.some((x) => x.isAI) && <Badge tone="time">{t("aiTool")}</Badge>}
         <Badge>{t("complexity", { value: r.complexity })}</Badge>
@@ -149,6 +161,7 @@ export function RecommendationCard({
             <div key={tool.toolId} className="flex flex-wrap gap-2">
               <a href={tool.pricingUrl} target="_blank" rel="noopener noreferrer" className="text-brand underline">
                 {tool.name}
+                <NewTabNote text={ta("newTab")} />
               </a>
               <span className={tool.stale ? "text-avoid" : "text-muted"}>
                 {tool.lastVerifiedAt && !tool.stale ? t("priceVerified", { date: tool.lastVerifiedAt.slice(0, 10) }) : t("priceUnverified")}
@@ -160,15 +173,21 @@ export function RecommendationCard({
       {!locked && (
         <div className="mt-3">
           {!print && (
-            <button type="button" className="no-print text-sm text-brand underline" onClick={() => setOpen((o) => !o)}>
+            <button
+              type="button"
+              className="no-print text-sm text-brand underline"
+              onClick={() => setOpen((o) => !o)}
+              aria-expanded={open}
+              aria-controls={detailsId}
+            >
               {t("steps")} · {t("assumptions")}
             </button>
           )}
           {open && (
-            <div className="mt-2 grid gap-4 text-sm sm:grid-cols-3">
-              <Section title={t("steps")} items={r.steps.map(render)} ordered />
-              <Section title={t("assumptions")} items={r.assumptions.map(render)} />
-              <Section title={t("changeManagement")} items={[...r.changeManagement, ...r.benefits.quality].map(render)} />
+            <div id={detailsId} className="mt-2 grid gap-4 text-sm sm:grid-cols-3">
+              <Section level={headingLevel + 1} title={t("steps")} items={r.steps.map(render)} ordered />
+              <Section level={headingLevel + 1} title={t("assumptions")} items={r.assumptions.map(render)} />
+              <Section level={headingLevel + 1} title={t("changeManagement")} items={[...r.changeManagement, ...r.benefits.quality].map(render)} />
             </div>
           )}
           {!print && (
@@ -179,7 +198,14 @@ export function RecommendationCard({
                 disabled={pending}
                 onClick={() => start(async () => setDone((await toggleImplemented(diagnosisId, r.id)).implemented))}
               >
-                {done ? `✓ ${t("implemented")}` : t("markImplemented")}
+                {done ? (
+                  <>
+                    <span aria-hidden>✓ </span>
+                    {t("implemented")}
+                  </>
+                ) : (
+                  t("markImplemented")
+                )}
               </Button>
             </div>
           )}
@@ -189,12 +215,13 @@ export function RecommendationCard({
   );
 }
 
-function Section({ title, items, ordered }: { title: string; items: string[]; ordered?: boolean }) {
+function Section({ title, items, ordered, level }: { title: string; items: string[]; ordered?: boolean; level: number }) {
   if (items.length === 0) return null;
   const List = ordered ? "ol" : "ul";
+  const H = `h${level}` as "h4" | "h5";
   return (
     <div>
-      <h4 className="mb-1 text-xs font-semibold uppercase text-muted">{title}</h4>
+      <H className="mb-1 text-xs font-semibold uppercase text-muted">{title}</H>
       <List className={`${ordered ? "list-decimal" : "list-disc"} flex flex-col gap-1 ps-5`}>
         {items.map((i, k) => (
           <li key={k}>{i}</li>

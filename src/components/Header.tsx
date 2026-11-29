@@ -3,9 +3,13 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { currentUser, isAdmin } from "@/lib/auth";
 import { LanguageSwitch } from "./LanguageSwitch";
+import { NavLink } from "./NavLink";
+
+const navCls = "hover:text-ink data-[current]:font-semibold data-[current]:text-ink";
 
 export async function Header() {
   const t = await getTranslations("common");
+  const ta = await getTranslations("a11y");
   const user = await currentUser();
   const locale = await getLocale();
   return (
@@ -14,10 +18,20 @@ export async function Header() {
         <Link href="/" className="text-lg font-bold text-brand">
           {t("appName")}
         </Link>
-        <nav className="flex flex-1 flex-wrap items-center gap-4 text-sm text-muted">
-          {user && <Link href="/app">{t("dashboard")}</Link>}
-          <Link href="/pricing">{t("pricing")}</Link>
-          {user && isAdmin(user.email) && <Link href="/admin/catalog">{t("admin")}</Link>}
+        <nav aria-label={ta("mainNav")} className="flex flex-1 flex-wrap items-center gap-4 text-sm text-muted">
+          {user && (
+            <NavLink href="/app" className={navCls}>
+              {t("dashboard")}
+            </NavLink>
+          )}
+          <NavLink href="/pricing" className={navCls}>
+            {t("pricing")}
+          </NavLink>
+          {user && isAdmin(user.email) && (
+            <NavLink href="/admin/catalog" className={navCls}>
+              {t("admin")}
+            </NavLink>
+          )}
         </nav>
         <Suspense>
           <LanguageSwitch label={t("language")} />

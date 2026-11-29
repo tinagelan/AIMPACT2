@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
@@ -27,17 +27,37 @@ export function Card({ children, className }: { children: ReactNode; className?:
   return <div className={cx("card rounded-lg border border-line bg-surface p-5 shadow-sm", className)}>{children}</div>;
 }
 
-export function Field({ label, hint, children, className }: { label: ReactNode; hint?: ReactNode; children: ReactNode; className?: string }) {
+export function Field({
+  label,
+  hint,
+  children,
+  className,
+  required,
+}: {
+  label: ReactNode;
+  hint?: ReactNode;
+  children: ReactNode;
+  className?: string;
+  /** Shows a visual "*" marker; the control itself must also carry `required`. */
+  required?: boolean;
+}) {
   return (
     <label className={cx("flex flex-col gap-1 text-sm", className)}>
-      <span className="font-medium text-ink">{label}</span>
+      <span className="font-medium text-ink">
+        {label}
+        {required && (
+          <span className="ms-0.5 text-warn" aria-hidden>
+            *
+          </span>
+        )}
+      </span>
       {children}
       {hint && <span className="text-xs text-muted">{hint}</span>}
     </label>
   );
 }
 
-const inputCls = "w-full rounded-md border border-line bg-surface px-3 py-2 text-sm focus:border-brand focus:outline-none";
+const inputCls = "w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-sm focus:border-brand disabled:bg-bg";
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={cx(inputCls, props.className)} />;
@@ -63,6 +83,15 @@ export function NumberInput({
 
 export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
   return <select {...props} className={cx(inputCls, props.className)} />;
+}
+
+export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea {...props} className={cx(inputCls, "p-3", props.className)} />;
+}
+
+/** Screen-reader-only note appended to links that open a new tab. */
+export function NewTabNote({ text }: { text: string }) {
+  return <span className="sr-only"> {text}</span>;
 }
 
 export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "money" | "time" | "avoid" | "warn" | "brand" }) {

@@ -33,7 +33,9 @@ export function UnlockButton({ diagnosisId }: { diagnosisId: string }) {
       >
         {t("buy")}
       </Button>
-      <p className="text-xs text-muted">{done ? t("success") : t("mockNote")}</p>
+      <p className="text-xs text-muted" aria-live="polite">
+        {done ? t("success") : t("mockNote")}
+      </p>
     </div>
   );
 }

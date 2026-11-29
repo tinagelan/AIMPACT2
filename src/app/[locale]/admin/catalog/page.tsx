@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Badge, Card } from "@/components/ui";
+import { Badge, Card, NewTabNote } from "@/components/ui";
 import { isStale } from "@/engine/context";
 import { fromDb } from "@/catalog/repository";
 import { Link } from "@/i18n/navigation";
@@ -8,6 +8,9 @@ import { currentUser, isAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { decideProposal, markVerified } from "../actions";
 import { PriceCheckButton } from "./PriceCheckButton";
+import { pageTitle } from "@/lib/metadata";
+
+export const generateMetadata = pageTitle("admin", "catalog");
 
 export default async function AdminCatalog({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -15,6 +18,7 @@ export default async function AdminCatalog({ params }: { params: Promise<{ local
   const user = await currentUser();
   if (!user || !isAdmin(user.email)) notFound();
   const t = await getTranslations("admin");
+  const ta = await getTranslations("a11y");
   const rows = await db.catalogTool.findMany({ orderBy: [{ lastVerifiedAt: "asc" }, { name: "asc" }] });
   const proposals = await db.priceProposal.findMany({ where: { status: "pending" }, include: { tool: true }, orderBy: { createdAt: "desc" } });
   const now = new Date();
@@ -55,10 +59,18 @@ export default async function AdminCatalog({ params }: { params: Promise<{ local
         <table className="w-full text-sm">
           <thead className="bg-bg text-xs text-muted">
             <tr>
-              <th className="px-3 py-2 text-start">Tool</th>
-              <th className="px-3 py-2 text-start">$/seat · flat</th>
-              <th className="px-3 py-2 text-start">{t("lastVerified")}</th>
-              <th className="px-3 py-2" />
+              <th scope="col" className="px-3 py-2 text-start">
+                {t("tool")}
+              </th>
+              <th scope="col" className="px-3 py-2 text-start">
+                {t("price")}
+              </th>
+              <th scope="col" className="px-3 py-2 text-start">
+                {t("lastVerified")}
+              </th>
+              <th scope="col" className="px-3 py-2 text-start">
+                <span className="sr-only">{t("actions")}</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -70,6 +82,7 @@ export default async function AdminCatalog({ params }: { params: Promise<{ local
                   <td className="px-3 py-2">
                     <a href={tool.pricingUrl} target="_blank" rel="noopener noreferrer" className="text-brand underline">
                       {tool.name}
+                      <NewTabNote text={ta("newTab")} />
                     </a>
                   </td>
                   <td className="num px-3 py-2">

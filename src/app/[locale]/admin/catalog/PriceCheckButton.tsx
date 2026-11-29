@@ -11,15 +11,19 @@ export function PriceCheckButton({ toolId, label }: { toolId: string; label: str
       <button
         type="button"
         disabled={pending}
+        aria-busy={pending}
         className="rounded border border-line px-2 py-1 text-xs disabled:opacity-50"
         onClick={() => start(async () => {
           const r = await requestPriceCheck(toolId);
           setMsg(r.ok ? "✓" : r.error);
         })}
       >
-        {pending ? "…" : label}
+        {label}
+        {pending && <span aria-hidden> …</span>}
       </button>
-      {msg && <span className="text-xs text-muted">{msg}</span>}
+      <span className="text-xs text-muted empty:hidden" role="status">
+        {msg}
+      </span>
     </span>
   );
 }
