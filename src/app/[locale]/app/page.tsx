@@ -32,7 +32,9 @@ export default async function Dashboard({
     <div className="flex flex-col gap-6">
       {welcome === "1" && <WelcomeToast message={t("welcomeBack")} />}
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">{t("title")}</h1>
+        <h1 id="dashboard-title" tabIndex={-1} className="text-2xl font-bold focus:outline-none">
+          {t("title")}
+        </h1>
         <Link href="/app/new" className="rounded-md bg-brand px-4 py-2 text-sm font-medium text-brand-ink">
           {t("new")}
         </Link>

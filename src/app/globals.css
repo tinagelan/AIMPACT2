@@ -52,6 +52,20 @@ body {
   outline-offset: 2px;
 }
 
+/* Recycle bin "catches" a deleted card */
+@keyframes bin-bump {
+  40% {
+    transform: scale(1.2) rotate(-10deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+.animate-bin-bump {
+  display: inline-flex;
+  animation: bin-bump 400ms ease-out;
+}
+
 /* Numbers stay left-to-right inside RTL text */
 .num {
   direction: ltr;
