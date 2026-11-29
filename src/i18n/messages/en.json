@@ -50,6 +50,7 @@
     "invalid": "This link is invalid or expired. Please request a new one."
   },
   "dashboard": {
+    "welcomeBack": "Thanks for coming back!",
     "title": "My diagnoses",
     "new": "New diagnosis",
     "empty": "No diagnoses yet.",
@@ -68,7 +69,8 @@
     "confirmDelete": "Delete permanently",
     "deleting": "Deleting…",
     "deleted": "The diagnosis of \"{name}\" was deleted.",
-    "deleteError": "Could not delete \"{name}\". Please try again."
+    "deleteError": "Could not delete \"{name}\". Please try again.",
+    "binLabel": "Recycle bin: {count, plural, =0 {empty} one {1 diagnosis deleted} other {# diagnoses deleted}}"
   },
   "onboarding": {
     "title": "Let's start",

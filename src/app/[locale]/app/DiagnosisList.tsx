@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { deleteDiagnosis } from "@/app/actions";
+import { flyToBin, RecycleBin, TrashIcon } from "@/components/RecycleBin";
 import { Badge, Button, cx } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 
@@ -14,10 +15,12 @@ export interface DiagnosisItem {
   tier: "free" | "paid";
 }
 
-/** idle → deleting (server call, spinner) → removing (collapse animation) → gone */
+/** idle → deleting (server call, spinner) → removing (card flies to the bin, row collapses) → gone */
 type Phase = "idle" | "deleting" | "removing";
 
 const COLLAPSE_MS = 450;
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export function DiagnosisList({ items: initial }: { items: DiagnosisItem[] }) {
   const t = useTranslations("dashboard");
@@ -27,6 +30,12 @@ export function DiagnosisList({ items: initial }: { items: DiagnosisItem[] }) {
   const [pending, setPending] = useState<DiagnosisItem | null>(null);
   const [toast, setToast] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const bin = useRef<HTMLDivElement>(null);
+  const cards = useRef(new Map<string, HTMLDivElement>());
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+  const [binCount, setBinCount] = useState(0);
+  const [binHits, setBinHits] = useState(0);
 
   useEffect(() => {
     if (pending) dialog.current?.showModal();
@@ -56,11 +65,31 @@ export function DiagnosisList({ items: initial }: { items: DiagnosisItem[] }) {
       setToast({ tone: "error", text: t("deleteError", { name: item.orgName }) });
       return;
     }
+    // The card flies into the recycle bin while its row collapses. With reduced
+    // motion there is no flight: the row just closes (instantly, via motion-reduce).
+    const card = cards.current.get(item.id);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const flight = card && bin.current && !reduce ? flyToBin(card, bin.current) : Promise.resolve();
     setPhase((p) => ({ ...p, [item.id]: "removing" }));
-    setTimeout(() => {
-      setItems((list) => list.filter((x) => x.id !== item.id));
-      setToast({ tone: "ok", text: t("deleted", { name: item.orgName }) });
-    }, COLLAPSE_MS);
+    await Promise.all([flight, wait(reduce ? 0 : COLLAPSE_MS)]);
+
+    // Keyboard focus was on the (now removed) delete button: move it to the next
+    // card, or the previous one, or the page heading, instead of dropping to <body>.
+    const list = itemsRef.current;
+    const idx = list.findIndex((x) => x.id === item.id);
+    const neighbour = list[idx + 1] ?? list[idx - 1];
+    const focusLost = !document.activeElement || document.activeElement === document.body || !!card?.contains(document.activeElement);
+
+    setItems((l) => l.filter((x) => x.id !== item.id));
+    setBinCount((c) => c + 1);
+    setBinHits((h) => h + 1);
+    setToast({ tone: "ok", text: t("deleted", { name: item.orgName }) });
+    if (focusLost) {
+      requestAnimationFrame(() => {
+        const target = (neighbour && cards.current.get(neighbour.id)) || document.getElementById("dashboard-title");
+        target?.focus();
+      });
+    }
   }
 
   return (
@@ -77,16 +106,23 @@ export function DiagnosisList({ items: initial }: { items: DiagnosisItem[] }) {
               data-phase={ph}
               className={cx(
                 "grid transition-all ease-in-out motion-reduce:transition-none",
-                ph === "removing" ? "mb-0 grid-rows-[0fr] -translate-x-4 opacity-0" : "mb-3 grid-rows-[1fr] opacity-100",
+                ph === "removing" ? "mb-0 grid-rows-[0fr]" : "mb-3 grid-rows-[1fr]",
               )}
               style={{ transitionDuration: `${COLLAPSE_MS}ms` }}
             >
               <div className="overflow-hidden">
                 <div
+                  ref={(el) => {
+                    if (el) cards.current.set(d.id, el);
+                    else cards.current.delete(d.id);
+                  }}
+                  tabIndex={-1}
                   aria-busy={busy}
                   className={cx(
                     "card relative flex flex-wrap items-center gap-3 rounded-lg border p-5 shadow-sm transition-colors duration-300",
                     busy ? "border-warn bg-warn-soft" : "border-line bg-surface",
+                    // The flying copy replaces the card visually, so hide the original at once.
+                    ph === "removing" && "opacity-0",
                   )}
                 >
                   <div className="min-w-0 flex-1">
@@ -163,7 +199,10 @@ export function DiagnosisList({ items: initial }: { items: DiagnosisItem[] }) {
         )}
       </dialog>
 
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-6 flex justify-center px-4">
+      <RecycleBin ref={bin} count={binCount} hits={binHits} label={t("binLabel", { count: binCount })} />
+
+      {/* Sits above the recycle bin on narrow screens so the two never overlap. */}
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-24 flex justify-center px-4 sm:bottom-6">
         {toast && (
           <div
             role="status"
@@ -184,13 +223,5 @@ export function DiagnosisList({ items: initial }: { items: DiagnosisItem[] }) {
         )}
       </div>
     </>
-  );
-}
-
-function TrashIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
-    </svg>
   );
 }
