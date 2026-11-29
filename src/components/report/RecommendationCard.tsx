@@ -34,7 +34,7 @@ export function BenefitChips({ r, locked }: { r: Recommendation; locked: boolean
 }
 
 function Chip({ tone, label, value }: { tone: "money" | "time" | "avoid"; label: string; value: React.ReactNode }) {
-  const bg = { money: "bg-brand-soft text-money", time: "bg-time-soft text-time", avoid: "bg-avoid-soft text-avoid" }[tone];
+  const bg = { money: "bg-money-soft text-money", time: "bg-time-soft text-time", avoid: "bg-avoid-soft text-avoid" }[tone];
   return (
     <span className={`inline-flex items-center gap-2 rounded-md px-2 py-1 ${bg}`}>
       <span className="text-xs">{label}</span>

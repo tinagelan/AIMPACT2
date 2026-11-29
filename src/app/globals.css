@@ -1,19 +1,34 @@
 @import "tailwindcss";
 
+/*
+ * "Deep blue & champagne" theme. Every text pair below is ≥4.5:1 (WCAG AA);
+ * form borders and focus rings are ≥3:1 against what they sit on.
+ */
 :root {
-  --bg: #f7f7f5;
+  --bg: #f4f6fa;
   --surface: #ffffff;
-  --ink: #1b1d21;
-  --muted: #61656e;
-  --line: #e3e3df;
+  --ink: #0b1530;
+  --muted: #525d75;
+  --line: #e1e5ee;
   /* Form-control borders: ≥3:1 against surface and bg (WCAG 1.4.11) */
-  --line-strong: #868a91;
-  --brand: #0f6e5c;
+  --line-strong: #7c869c;
+  /* Deep blue: primary actions, links, headings accents */
+  --brand: #163a8a;
   --brand-ink: #ffffff;
-  --brand-soft: #e3f2ee;
+  --brand-soft: #e7edfa;
+  /* Navy: header and hero surfaces; text on it uses --navy-ink / --navy-muted */
+  --navy: #0d2150;
+  --navy-ink: #ffffff;
+  --navy-muted: #b4bfd6;
+  /* Champagne gold: the one warm accent. --gold on navy, --gold-strong as text on light */
+  --gold: #d4b26e;
+  --gold-strong: #7a5c22;
+  --gold-soft: #f8f1e2;
   --money: #0f6e5c;
-  --time: #3b5bdb;
-  --time-soft: #e8edff;
+  --money-soft: #e3f2ee;
+  /* Teal (not blue) so "time" never reads as the brand colour */
+  --time: #0e6b80;
+  --time-soft: #e1f1f5;
   --avoid: #8a5a00;
   --avoid-soft: #fff3d6;
   --warn: #b3261e;
@@ -30,26 +45,49 @@
   --color-brand: var(--brand);
   --color-brand-ink: var(--brand-ink);
   --color-brand-soft: var(--brand-soft);
+  --color-navy: var(--navy);
+  --color-navy-ink: var(--navy-ink);
+  --color-navy-muted: var(--navy-muted);
+  --color-gold: var(--gold);
+  --color-gold-strong: var(--gold-strong);
+  --color-gold-soft: var(--gold-soft);
   --color-money: var(--money);
+  --color-money-soft: var(--money-soft);
   --color-time: var(--time);
   --color-time-soft: var(--time-soft);
   --color-avoid: var(--avoid);
   --color-avoid-soft: var(--avoid-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
-  --font-sans: var(--font-heebo), system-ui, sans-serif;
+  --font-sans: var(--font-plex), system-ui, sans-serif;
+  --font-display: var(--font-frank), Georgia, serif;
 }
 
+/*
+ * Note: `@theme inline` doesn't emit --font-sans/--font-display as CSS variables,
+ * so plain CSS must use the next/font variables directly.
+ */
 body {
   background: var(--bg);
   color: var(--ink);
-  font-family: var(--font-sans);
+  font-family: var(--font-plex), system-ui, sans-serif;
+}
+
+/* Page titles use the serif display face; weight 500 reads as refined, not heavy. */
+h1 {
+  font-family: var(--font-frank), Georgia, serif;
+  font-weight: 500;
+  letter-spacing: -0.01em;
 }
 
 /* Visible keyboard focus on every interactive element (WCAG 2.4.7) */
 :focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
+}
+/* On navy surfaces the blue ring would vanish (1.6:1); use gold there (8.4:1). */
+.on-navy :focus-visible {
+  outline-color: var(--gold);
 }
 
 /* Recycle bin "catches" a deleted card */
