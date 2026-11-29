@@ -21,6 +21,18 @@ const TEXT = {
       "האתר מתאים לתצוגה בטלפון ובהגדלת טקסט עד 200%, ומכבד הגדרות מערכת להפחתת תנועה.",
       "כל עמוד מקבל כותרת שמתארת את תוכנו, וקישורים שנפתחים בלשונית חדשה מסומנים.",
     ],
+    menuTitle: "תפריט הנגישות",
+    menu: "בכל עמוד יש כפתור עגול כחול עם סמל של אדם, בפינה התחתונה. לחיצה עליו (או מעבר אליו במקש Tab ולחיצה על Enter) פותחת תפריט שבו אפשר:",
+    menuItems: [
+      "להגדיל או להקטין את הטקסט (עד 150%)",
+      "להפעיל ניגודיות גבוהה",
+      "להציג את האתר בשחור-לבן",
+      "להדגיש את כל הקישורים",
+      "לעבור לגופן קריא עם ריווח רחב",
+      "לעצור אנימציות",
+      "לאפס את כל ההגדרות",
+    ],
+    menuNote: "ההגדרות נשמרות בדפדפן ונשארות פעילות במעבר בין עמודים. מקש Escape סוגר את התפריט.",
     limitsTitle: "רכיבים שאינם נגישים במלואם",
     limits: [
       "קישורים לאתרי ספקי תוכנה (דפי מחירים) מובילים לאתרים חיצוניים שאינם בשליטתנו.",
@@ -54,6 +66,18 @@ const TEXT = {
       "Works on phones and with text enlarged up to 200%, and respects the system's reduce-motion setting.",
       "Every page has a descriptive title, and links that open a new tab are announced.",
     ],
+    menuTitle: "The accessibility menu",
+    menu: "Every page has a round blue button with a person icon in the bottom corner. Click it (or Tab to it and press Enter) to open a menu where you can:",
+    menuItems: [
+      "Make text larger or smaller (up to 150%)",
+      "Turn on high contrast",
+      "Show the site in black and white",
+      "Highlight every link",
+      "Switch to a readable font with wider spacing",
+      "Stop animations",
+      "Reset all settings",
+    ],
+    menuNote: "Your settings are saved in your browser and stay on as you move between pages. Escape closes the menu.",
     limitsTitle: "Parts that are not fully accessible",
     limits: [
       "Links to software vendors' pricing pages lead to external sites that we do not control.",
@@ -101,6 +125,17 @@ export default async function AccessibilityStatement({ params }: { params: Promi
             <li key={x}>{x}</li>
           ))}
         </ul>
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold">{t.menuTitle}</h2>
+        <p>{t.menu}</p>
+        <ul className="flex list-disc flex-col gap-1 ps-5">
+          {t.menuItems.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+        <p className="text-muted">{t.menuNote}</p>
       </section>
 
       <section className="flex flex-col gap-2">

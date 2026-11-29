@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { prefersLessMotion } from "@/lib/a11ySettings";
 import { WELCOME_COOKIE } from "@/lib/welcome";
 import { Button } from "./ui";
 
@@ -94,7 +95,7 @@ export function Celebration({ active }: { active: boolean }) {
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
-    if (!shown || !canvas || !ctx || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!shown || !canvas || !ctx || prefersLessMotion()) return;
 
     const dpr = window.devicePixelRatio || 1;
     const resize = () => {

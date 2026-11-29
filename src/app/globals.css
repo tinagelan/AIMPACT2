@@ -18,6 +18,9 @@
   --avoid-soft: #fff3d6;
   --warn: #b3261e;
   --warn-soft: #fdecea;
+  /* Accessibility menu button and its selected options */
+  --a11y: #1a5fd6;
+  --a11y-soft: #e7efff;
 }
 
 @theme inline {
@@ -37,6 +40,8 @@
   --color-avoid-soft: var(--avoid-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
+  --color-a11y: var(--a11y);
+  --color-a11y-soft: var(--a11y-soft);
   --font-sans: var(--font-heebo), system-ui, sans-serif;
 }
 
@@ -50,6 +55,72 @@ body {
 :focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
+}
+
+/* ---------- Accessibility menu modes (classes set on <html> by AccessibilityMenu) ---------- */
+
+/* High contrast: black background, white text, yellow accents. */
+html.a11y-contrast {
+  --bg: #000;
+  --surface: #000;
+  --ink: #fff;
+  --muted: #fff;
+  --line: #fff;
+  --line-strong: #fff;
+  --brand: #ffe14d;
+  --brand-ink: #000;
+  --brand-soft: #1c1c1c;
+  --money: #7dffb0;
+  --time: #9ec1ff;
+  --time-soft: #1c1c1c;
+  --avoid: #ffd27a;
+  --avoid-soft: #1c1c1c;
+  --warn: #ff8a80;
+  --warn-soft: #1c1c1c;
+  --a11y: #ffe14d;
+  --a11y-soft: #333;
+  color-scheme: dark;
+}
+html.a11y-contrast [data-testid="a11y-button"] {
+  color: #000;
+}
+html.a11y-contrast a {
+  color: #ffe14d;
+}
+
+/* Monochrome. A filter on the root element doesn't break fixed positioning. */
+html.a11y-mono {
+  filter: grayscale(100%);
+}
+
+/* Highlight links. */
+html.a11y-links a {
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 2px;
+  outline: 2px dashed var(--a11y);
+  outline-offset: 2px;
+}
+
+/* Readable font with wider spacing (WCAG 1.4.12 spacing values). */
+html.a11y-font body,
+html.a11y-font body * {
+  font-family: Arial, "Segoe UI", Tahoma, sans-serif !important;
+  letter-spacing: 0.05em !important;
+  word-spacing: 0.16em !important;
+}
+html.a11y-font body {
+  line-height: 1.7;
+}
+
+/* Stop animations and transitions. */
+html.a11y-motion *,
+html.a11y-motion *::before,
+html.a11y-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
 }
 
 /* Numbers stay left-to-right inside RTL text */

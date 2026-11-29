@@ -565,5 +565,26 @@
     "recommendations": "Recommendations",
     "wizardTitle": "Diagnosis wizard",
     "currentStep": "(current step)"
+  },
+  "a11yMenu": {
+    "open": "Accessibility menu",
+    "close": "Close the accessibility menu",
+    "title": "Accessibility",
+    "textSize": "Text size",
+    "smaller": "Smaller text",
+    "larger": "Larger text",
+    "sizeValue": "{pct}%",
+    "contrast": "High contrast",
+    "mono": "Monochrome",
+    "links": "Highlight links",
+    "font": "Readable font",
+    "motion": "Stop animations",
+    "reset": "Reset settings",
+    "statement": "Accessibility statement"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "The link may be wrong, or the page was removed.",
+    "home": "Back to the home page"
   }
 }
