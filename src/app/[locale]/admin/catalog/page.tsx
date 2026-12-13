@@ -19,7 +19,7 @@ export default async function AdminCatalog({ params }: { params: Promise<{ local
   if (!user || !isAdmin(user.email)) notFound();
   const t = await getTranslations("admin");
   const ta = await getTranslations("a11y");
-  const rows = await db.catalogTool.findMany({ orderBy: [{ lastVerifiedAt: "asc" }, { name: "asc" }] });
+  const rows = await db.catalogTool.findMany({ orderBy: [{ lastVerifiedAt: { sort: "asc", nulls: "first" } }, { name: "asc" }] });
   const proposals = await db.priceProposal.findMany({ where: { status: "pending" }, include: { tool: true }, orderBy: { createdAt: "desc" } });
   const now = new Date();
 

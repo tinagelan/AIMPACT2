@@ -6,14 +6,28 @@ A SaaS that turns an SMB's headcount, processes and software spend into a priori
 
 ```powershell
 npm install
-npx prisma migrate dev
-npx prisma db seed
+Copy-Item .env.example .env   # then fill in DATABASE_URL and DIRECT_URL, see "Database"
+npm run db:setup
 npm run dev
 ```
 
 Open http://localhost:3000 (Hebrew, RTL) or http://localhost:3000/en. In development the sign-in page shows the magic link directly, because there is no mail server. Sign in with the email in `ADMIN_EMAILS` (`.env`) to see `/admin/catalog` and `/admin/metrics`.
 
 Optional: set `ANTHROPIC_API_KEY` in `.env` to enable the free-text extraction and the AI-worded clarifying questions. Without it, the app works fully on forms.
+
+## Database
+
+Postgres, hosted on [Neon](https://neon.com), through Prisma.
+
+1. In the Neon console, open the `aimpact` project and create your own branch from `production`.
+2. Click **Connect** and copy the connection string twice into `.env`: with connection pooling on for `DATABASE_URL`, and with it off for `DIRECT_URL`. `.env` is ignored by git; never commit or share it.
+3. Run `npm run db:setup`. It applies the migrations, generates the Prisma client and seeds the software catalog.
+
+Don't develop or run the e2e tests against `production`: they create test users.
+
+To change the schema, edit `prisma/schema.prisma` and run `npx prisma migrate dev --name <change>` on your own branch, then commit the new migration. Apply it to `production` with `npx prisma migrate deploy` after the PR is merged.
+
+Moving from the old SQLite setup: the data in `prisma/dev.db` is not copied over.
 
 ## Tests
 
@@ -47,7 +61,6 @@ Browser end-to-end test for scenario 2. It needs the Playwright browser download
 
 ## Deviations from the plan
 
-- **SQLite instead of Postgres:** this machine has no Docker or Postgres. To switch, change `provider` in `prisma/schema.prisma` to `postgresql`.
 - **Wizard answers are stored as one validated JSON profile** per diagnosis (Zod), not as normalized tables.
 - **Minimal built-in magic-link auth** instead of Auth.js (tokens hashed, httpOnly session cookie). Production needs a mail provider in `src/lib/auth.ts`.
 - **PDF export uses a print-optimized page** with the browser's "Save as PDF". Server-side PDF libraries render Hebrew RTL incorrectly.

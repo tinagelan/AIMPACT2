@@ -10,7 +10,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
-    "db:setup": "prisma migrate dev --name init && prisma db seed",
+    "db:setup": "prisma migrate deploy && prisma generate && prisma db seed",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
