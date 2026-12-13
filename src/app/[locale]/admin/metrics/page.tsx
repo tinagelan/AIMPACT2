@@ -18,7 +18,7 @@ export default async function Metrics({ params }: { params: Promise<{ locale: st
   const { locale } = await params;
   setRequestLocale(locale);
   const user = await currentUser();
-  if (!user || !isAdmin(user.email)) notFound();
+  if (!user || !isAdmin(user)) notFound();
   const t = await getTranslations("admin");
 
   const [started, reached, converted, implementedOrgs] = await Promise.all([

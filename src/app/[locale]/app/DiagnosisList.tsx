@@ -33,7 +33,9 @@ export function DiagnosisList({ items: initial }: { items: DiagnosisItem[] }) {
   const bin = useRef<HTMLDivElement>(null);
   const cards = useRef(new Map<string, HTMLDivElement>());
   const itemsRef = useRef(items);
-  itemsRef.current = items;
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
   const [binCount, setBinCount] = useState(0);
   const [binHits, setBinHits] = useState(0);
 

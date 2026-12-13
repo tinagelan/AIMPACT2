@@ -1,11 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
+/** Creates a fresh Neon Auth account with email + password (needs NEON_AUTH_* in .env). */
 async function signIn(page: Page, email: string) {
   await page.goto("/en/login");
-  await page.getByRole("textbox").fill(email);
-  await page.getByRole("button", { name: "Send me a sign-in link" }).click();
-  await page.getByTestId("dev-login-link").click(); // dev mode exposes the magic link
-  await expect(page).toHaveURL(/\/en\/app$/);
+  await page.getByRole("tab", { name: "Sign up" }).click();
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("e2e-Password-123");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/en\/app(\?welcome=1)?$/);
 }
 
 /** PRD scenario 2: questionnaire only, duplicate SaaS → 1,200 NIS/month P&L saving after unlock. */

@@ -6,12 +6,15 @@ A SaaS that turns an SMB's headcount, processes and software spend into a priori
 
 ```powershell
 npm install
-npx prisma migrate dev
+npx prisma generate
+npx prisma migrate deploy
 npx prisma db seed
 npm run dev
 ```
 
-Open http://localhost:3000 (Hebrew, RTL) or http://localhost:3000/en. In development the sign-in page shows the magic link directly, because there is no mail server. Sign in with the email in `ADMIN_EMAILS` (`.env`) to see `/admin/catalog` and `/admin/metrics`.
+`.env` needs `DATABASE_URL` / `DIRECT_URL` (Neon Postgres, pooled / direct) and `NEON_AUTH_BASE_URL` / `NEON_AUTH_COOKIE_SECRET` (Neon Auth). See `.env.example`.
+
+Open http://localhost:3000 (Hebrew, RTL) or http://localhost:3000/en. Sign in with email + password, Google, or a one-time code sent by email (Neon Auth sends the emails). To see `/admin/catalog` and `/admin/metrics`, sign in with an email listed in `ADMIN_EMAILS` using Google or an email code: admin access requires a verified email.
 
 Optional: set `ANTHROPIC_API_KEY` in `.env` to enable the free-text extraction and the AI-worded clarifying questions. Without it, the app works fully on forms.
 
@@ -47,15 +50,15 @@ Browser end-to-end test for scenario 2. It needs the Playwright browser download
 
 ## Deviations from the plan
 
-- **SQLite instead of Postgres:** this machine has no Docker or Postgres. To switch, change `provider` in `prisma/schema.prisma` to `postgresql`.
+- **Postgres on Neon** (branch `dev` for development). The original SQLite migrations are kept in `prisma_sqlite_archive/`.
 - **Wizard answers are stored as one validated JSON profile** per diagnosis (Zod), not as normalized tables.
-- **Minimal built-in magic-link auth** instead of Auth.js (tokens hashed, httpOnly session cookie). Production needs a mail provider in `src/lib/auth.ts`.
+- **Neon Auth (Managed Better Auth)** for sign-in: email + password, Google, and email one-time codes. Users and sessions live in the `neon_auth` schema; the app's `User.id` is the Neon Auth user id (`src/lib/auth.ts`). Auth requests are proxied through `/api/auth/[...path]`, and `src/proxy.ts` refreshes the session and completes the Google sign-in.
 - **PDF export uses a print-optimized page** with the browser's "Save as PDF". Server-side PDF libraries render Hebrew RTL incorrectly.
 - **Claude model is `claude-opus-5-5`** (the plan said Sonnet). Change `AI_MODEL` in `src/ai/client.ts` to trade quality for cost.
 
 ## Before production
 
 - Real payment provider (hosted card page only) in `src/paywall/payments.ts`.
-- Transactional email for magic links.
+- Neon Auth on the production branch: custom SMTP (the shared sender is for development), your own Google OAuth app, the production domain as a trusted domain, and a new `NEON_AUTH_COOKIE_SECRET`. See https://neon.com/docs/auth/production-checklist.md
 - Verify catalog prices: every seeded price is indicative.
 - Review salary benchmarks and the employer multiplier with an Israeli payroll expert. Have a lawyer review the severance and Section 14 wording.

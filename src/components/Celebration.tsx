@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { WELCOME_COOKIE } from "@/lib/welcome";
 import { Button } from "./ui";
@@ -20,16 +20,20 @@ import { Button } from "./ui";
  * screen reader's virtual cursor can't leave it. Tab cycles inside the dialog,
  * Escape closes it, and focus returns to where it was (or to the page heading).
  */
+// Portals need `document`: true on the client after hydration, false while server-rendering.
+const noopSubscribe = () => () => {};
+
 export function Celebration({ active }: { active: boolean }) {
   const t = useTranslations("celebration");
   const [shown] = useState(active);
   const [open, setOpen] = useState(active);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    noopSubscribe,
+    () => true, // client
+    () => false, // server
+  );
   const layerRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
-
-  // Portals need `document`; render the overlay only after hydration.
-  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     if (shown) document.cookie = `${WELCOME_COOKIE}=; path=/; max-age=0; samesite=lax`;

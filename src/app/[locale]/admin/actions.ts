@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 
 async function requireAdmin() {
   const user = await currentUser();
-  if (!user || !isAdmin(user.email)) throw new Error("forbidden");
+  if (!user || !isAdmin(user)) throw new Error("forbidden");
 }
 
 export async function markVerified(toolId: string) {
