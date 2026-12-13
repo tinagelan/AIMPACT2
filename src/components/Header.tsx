@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { currentUser, isAdmin } from "@/lib/auth";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { NavLink } from "./NavLink";
+import { SignOutButton } from "./SignOutButton";
 
 // Current page: white text plus a gold underline, so it isn't marked by colour alone.
 const navCls =
@@ -32,7 +33,7 @@ export async function Header() {
           <NavLink href="/pricing" className={navCls}>
             {t("pricing")}
           </NavLink>
-          {user && isAdmin(user.email) && (
+          {user && isAdmin(user) && (
             <NavLink href="/admin/catalog" className={navCls}>
               {t("admin")}
             </NavLink>
@@ -42,9 +43,7 @@ export async function Header() {
           <LanguageSwitch label={t("language")} />
         </Suspense>
         {user ? (
-          <form action={`/api/auth/signout?locale=${locale}`} method="post">
-            <button className="text-sm hover:text-navy-ink">{t("signOut")}</button>
-          </form>
+          <SignOutButton label={t("signOut")} locale={locale} className="text-sm hover:text-navy-ink" />
         ) : (
           <Link href="/login" className="rounded-md bg-gold px-3 py-1.5 text-sm font-medium text-navy hover:opacity-90">
             {t("signIn")}

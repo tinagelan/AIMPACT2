@@ -16,7 +16,7 @@ export default async function AdminCatalog({ params }: { params: Promise<{ local
   const { locale } = await params;
   setRequestLocale(locale);
   const user = await currentUser();
-  if (!user || !isAdmin(user.email)) notFound();
+  if (!user || !isAdmin(user)) notFound();
   const t = await getTranslations("admin");
   const ta = await getTranslations("a11y");
   const rows = await db.catalogTool.findMany({ orderBy: [{ lastVerifiedAt: "asc" }, { name: "asc" }] });

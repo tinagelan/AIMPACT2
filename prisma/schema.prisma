@@ -1,44 +1,30 @@
-// SQLite for local development (no Docker/Postgres on this machine).
-// To move to Postgres: set provider = "postgresql" and DATABASE_URL, then `prisma migrate dev`.
-// The schema avoids SQLite-only features: no enums, JSON stored as String.
+// Postgres on Neon. DATABASE_URL = pooled connection (app runtime),
+// DIRECT_URL = direct connection (used by prisma migrate).
+// JSON is still stored as String for compatibility with the original SQLite setup.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
+/// App-side user record. `id` is the Neon Auth user id (neon_auth."user".id);
+/// sign-in, sessions and passwords live in Neon Auth.
 model User {
-  id         String         @id @default(cuid())
+  id         String         @id
   email      String         @unique
   locale     String         @default("he")
   createdAt  DateTime       @default(now())
-  sessions   Session[]
   orgs       Organization[]
   events     Event[]
   payments   Payment[]
 }
 
-model LoginToken {
-  id        String   @id @default(cuid())
-  email     String
-  tokenHash String   @unique
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime @default(now())
-}
 
-model Session {
-  id        String   @id @default(cuid())
-  tokenHash String   @unique
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt DateTime
-  createdAt DateTime @default(now())
-}
 
 model Organization {
   id         String      @id @default(cuid())
@@ -48,6 +34,8 @@ model Organization {
   vertical   String
   createdAt  DateTime    @default(now())
   diagnoses  Diagnosis[]
+
+  @@index([ownerId])
 }
 
 model Diagnosis {
@@ -65,6 +53,8 @@ model Diagnosis {
   updatedAt   DateTime     @updatedAt
   reports     Report[]
   implemented ImplementedRecommendation[]
+
+  @@index([orgId])
 }
 
 model Report {
@@ -77,6 +67,8 @@ model Report {
   outputJson    String
   confidence    String
   createdAt     DateTime  @default(now())
+
+  @@index([diagnosisId])
 }
 
 model ImplementedRecommendation {
@@ -118,6 +110,8 @@ model PriceProposal {
   evidence        String
   status          String      @default("pending") // pending | approved | rejected
   createdAt       DateTime    @default(now())
+
+  @@index([toolId, status])
 }
 
 model Payment {
@@ -129,6 +123,9 @@ model Payment {
   amountNis   Int
   status      String
   createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([diagnosisId])
 }
 
 /// Product analytics for KPIs (completion rate, time-to-value, conversion).
@@ -142,4 +139,6 @@ model Event {
   createdAt   DateTime @default(now())
 
   @@index([name, createdAt])
+  @@index([userId])
+  @@index([diagnosisId])
 }

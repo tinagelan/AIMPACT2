@@ -1,77 +1,60 @@
 import "server-only";
-import { createHash, randomBytes } from "node:crypto";
-import { cookies } from "next/headers";
+import { cache } from "react";
+import { Prisma } from "@prisma/client";
 import { db } from "./db";
+import { getAuth } from "./neonAuth";
 
 /**
- * Minimal passwordless (magic-link) auth.
- * Tokens are random 32-byte values; only their SHA-256 hash is stored.
+ * Sign-in, sign-up, sessions and auth emails are handled by Neon Auth
+ * (see src/lib/neonAuth.ts and the login page). The app keeps its own `User`
+ * row for relations (organizations, payments, events); its id is the Neon
+ * Auth user id.
  */
-const SESSION_COOKIE = "aimpact_session";
-const LOGIN_TTL_MS = 15 * 60 * 1000;
-const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-
-function hash(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
-}
 
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-/** Creates a login token and returns the magic link. In dev the link is logged (no mail server). */
-export async function createLoginLink(email: string, locale: string): Promise<string> {
-  const token = randomBytes(32).toString("base64url");
-  await db.loginToken.create({
-    data: { email: normalizeEmail(email), tokenHash: hash(token), expiresAt: new Date(Date.now() + LOGIN_TTL_MS) },
-  });
-  const base = process.env.APP_URL ?? "http://localhost:3000";
-  const link = `${base}/api/auth/verify?token=${encodeURIComponent(token)}&locale=${locale}`;
-  // TODO(prod): send via a transactional mail provider instead of logging.
-  console.log(`[auth] magic link for ${normalizeEmail(email)}: ${link}`);
-  return link;
-}
+/** The Neon Auth session for this request, or null when signed out. */
+export const currentSession = cache(async () => {
+  try {
+    const { data } = await getAuth().getSession();
+    return data?.user ? data : null;
+  } catch (e) {
+    console.error("[auth] getSession failed", e);
+    return null;
+  }
+});
 
-/** Consumes a login token, creates the user if needed, and sets the session cookie. */
-export async function verifyLoginToken(token: string): Promise<{ userId: string } | null> {
-  const row = await db.loginToken.findUnique({ where: { tokenHash: hash(token) } });
-  if (!row || row.usedAt || row.expiresAt < new Date()) return null;
-  await db.loginToken.update({ where: { id: row.id }, data: { usedAt: new Date() } });
+/** The signed-in user's app record (created on first visit), or null. */
+export const currentUser = cache(async () => {
+  const session = await currentSession();
+  if (!session) return null;
+  const { id, email, emailVerified } = session.user;
+  const normalized = normalizeEmail(email);
 
-  const user = await db.user.upsert({ where: { email: row.email }, create: { email: row.email }, update: {} });
-  const sessionToken = randomBytes(32).toString("base64url");
-  const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
-  await db.session.create({ data: { tokenHash: hash(sessionToken), userId: user.id, expiresAt } });
+  let user = await db.user.findUnique({ where: { id } });
+  if (!user) {
+    try {
+      user = await db.user.create({ data: { id, email: normalized } });
+    } catch (e) {
+      if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")) throw e;
+      // A row with this email belongs to a deleted Neon Auth account: free the email, then create.
+      await db.user.updateMany({ where: { email: normalized, NOT: { id } }, data: { email: `replaced+${id}@invalid` } });
+      user = await db.user.upsert({ where: { id }, create: { id, email: normalized }, update: {} });
+    }
+  } else if (user.email !== normalized) {
+    user = await db.user.update({ where: { id }, data: { email: normalized } });
+  }
+  return { ...user, emailVerified: Boolean(emailVerified) };
+});
 
-  const jar = await cookies();
-  jar.set(SESSION_COOKIE, sessionToken, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    expires: expiresAt,
-  });
-  return { userId: user.id };
-}
-
-export async function currentUser() {
-  const jar = await cookies();
-  const token = jar.get(SESSION_COOKIE)?.value;
-  if (!token) return null;
-  const session = await db.session.findUnique({ where: { tokenHash: hash(token) }, include: { user: true } });
-  if (!session || session.expiresAt < new Date()) return null;
-  return session.user;
-}
-
-export async function signOut() {
-  const jar = await cookies();
-  const token = jar.get(SESSION_COOKIE)?.value;
-  if (token) await db.session.deleteMany({ where: { tokenHash: hash(token) } });
-  jar.delete(SESSION_COOKIE);
-}
-
-export function isAdmin(email: string | undefined | null): boolean {
-  if (!email) return false;
+/**
+ * Admins are listed in ADMIN_EMAILS. The email must be verified (Google or an
+ * email code), otherwise anyone could sign up with a password using that address.
+ */
+export function isAdmin(user: { email: string; emailVerified: boolean } | null | undefined): boolean {
+  if (!user?.emailVerified) return false;
   const admins = (process.env.ADMIN_EMAILS ?? "").split(",").map(normalizeEmail).filter(Boolean);
-  return admins.includes(normalizeEmail(email));
+  return admins.includes(normalizeEmail(user.email));
 }
