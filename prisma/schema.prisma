@@ -1,14 +1,15 @@
-// SQLite for local development (no Docker/Postgres on this machine).
-// To move to Postgres: set provider = "postgresql" and DATABASE_URL, then `prisma migrate dev`.
-// The schema avoids SQLite-only features: no enums, JSON stored as String.
+// Postgres, hosted on Neon. See "Database" in README.md for setup.
+// DATABASE_URL is the pooled connection (the app); DIRECT_URL is the direct one (migrations).
+// No enums; JSON is stored as String and validated with Zod.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model User {
