@@ -2,9 +2,21 @@
 
 A SaaS that turns an SMB's headcount, processes and software spend into a prioritized, financially honest efficiency plan. Built from PRD v1.0, Phase One.
 
+## Repository layout
+
+| Folder | What | Railway service |
+|---|---|---|
+| `frontend/` | The full Next.js app (UI, API routes, Prisma, Neon Auth) | `frontend` |
+| `backend/` | A small standalone Node.js server, health check only for now | `backend` |
+
+Railway environments: `production` deploys from `main`, `dev` deploys from `dev`.
+
 ## Run locally
 
+All commands below run in `frontend/`.
+
 ```powershell
+cd frontend
 npm install
 npx prisma generate
 npx prisma migrate deploy
@@ -12,13 +24,15 @@ npx prisma db seed
 npm run dev
 ```
 
-`.env` needs `DATABASE_URL` / `DIRECT_URL` (Neon Postgres, pooled / direct) and `NEON_AUTH_BASE_URL` / `NEON_AUTH_COOKIE_SECRET` (Neon Auth). See `.env.example`.
+`frontend/.env` needs `DATABASE_URL` / `DIRECT_URL` (Neon Postgres, pooled / direct) and `NEON_AUTH_BASE_URL` / `NEON_AUTH_COOKIE_SECRET` (Neon Auth). See `.env.example`.
 
 Open http://localhost:3000 (Hebrew, RTL) or http://localhost:3000/en. Sign in with email + password, Google, or a one-time code sent by email (Neon Auth sends the emails). To see `/admin/catalog` and `/admin/metrics`, sign in with an email listed in `ADMIN_EMAILS` using Google or an email code: admin access requires a verified email.
 
-Optional: set `ANTHROPIC_API_KEY` in `.env` to enable the free-text extraction and the AI-worded clarifying questions. Without it, the app works fully on forms.
+Optional: set `ANTHROPIC_API_KEY` in `frontend/.env` to enable the free-text extraction and the AI-worded clarifying questions. Without it, the app works fully on forms.
 
 ## Tests
+
+Run in `frontend/`.
 
 ```powershell
 npm test
@@ -34,6 +48,8 @@ npm run e2e
 Browser end-to-end test for scenario 2. It needs the Playwright browser download first.
 
 ## Architecture
+
+Paths are relative to `frontend/`.
 
 | Area | Where | Notes |
 |---|---|---|
