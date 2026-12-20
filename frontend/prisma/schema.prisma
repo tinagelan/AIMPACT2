@@ -1,0 +1,144 @@
+// Postgres on Neon. DATABASE_URL = pooled connection (app runtime),
+// DIRECT_URL = direct connection (used by prisma migrate).
+// JSON is still stored as String for compatibility with the original SQLite setup.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+/// App-side user record. `id` is the Neon Auth user id (neon_auth."user".id);
+/// sign-in, sessions and passwords live in Neon Auth.
+model User {
+  id         String         @id
+  email      String         @unique
+  locale     String         @default("he")
+  createdAt  DateTime       @default(now())
+  orgs       Organization[]
+  events     Event[]
+  payments   Payment[]
+}
+
+
+
+model Organization {
+  id         String      @id @default(cuid())
+  ownerId    String
+  owner      User        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name       String
+  vertical   String
+  createdAt  DateTime    @default(now())
+  diagnoses  Diagnosis[]
+
+  @@index([ownerId])
+}
+
+model Diagnosis {
+  id          String       @id @default(cuid())
+  orgId       String
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  /// Validated BusinessProfile JSON (src/lib/profileSchema.ts). Never contains raw uploaded files.
+  profileJson String
+  step        Int          @default(0)
+  status      String       @default("in_progress") // in_progress | completed
+  /// "free" | "paid"
+  tier        String       @default("free")
+  startedAt   DateTime     @default(now())
+  completedAt DateTime?
+  updatedAt   DateTime     @updatedAt
+  reports     Report[]
+  implemented ImplementedRecommendation[]
+
+  @@index([orgId])
+}
+
+model Report {
+  id            String    @id @default(cuid())
+  diagnosisId   String
+  diagnosis     Diagnosis @relation(fields: [diagnosisId], references: [id], onDelete: Cascade)
+  engineVersion String
+  /// Snapshot of inputs + outputs so a report is reproducible.
+  inputJson     String
+  outputJson    String
+  confidence    String
+  createdAt     DateTime  @default(now())
+
+  @@index([diagnosisId])
+}
+
+model ImplementedRecommendation {
+  id               String    @id @default(cuid())
+  diagnosisId      String
+  diagnosis        Diagnosis @relation(fields: [diagnosisId], references: [id], onDelete: Cascade)
+  recommendationId String
+  markedAt         DateTime  @default(now())
+
+  @@unique([diagnosisId, recommendationId])
+}
+
+model CatalogTool {
+  id                String    @id
+  name              String
+  primaryCapability String
+  capabilitiesJson  String
+  pricingModel      String
+  usdPerSeatMonth   Float
+  usdFlatMonth      Float?
+  pricingUrl        String
+  lastVerifiedAt    DateTime?
+  hebrewSupport     Boolean   @default(false)
+  isAI              Boolean   @default(false)
+  automatesJson     String    @default("{}")
+  setupHours        Float     @default(0)
+  complexity        Int       @default(1)
+  updatedAt         DateTime  @updatedAt
+  proposals         PriceProposal[]
+}
+
+/// Price changes suggested by the verification job; applied only after an admin approves.
+model PriceProposal {
+  id              String      @id @default(cuid())
+  toolId          String
+  tool            CatalogTool @relation(fields: [toolId], references: [id], onDelete: Cascade)
+  usdPerSeatMonth Float?
+  usdFlatMonth    Float?
+  evidence        String
+  status          String      @default("pending") // pending | approved | rejected
+  createdAt       DateTime    @default(now())
+
+  @@index([toolId, status])
+}
+
+model Payment {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  diagnosisId String
+  provider    String
+  amountNis   Int
+  status      String
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([diagnosisId])
+}
+
+/// Product analytics for KPIs (completion rate, time-to-value, conversion).
+model Event {
+  id          String   @id @default(cuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  diagnosisId String?
+  name        String
+  propsJson   String   @default("{}")
+  createdAt   DateTime @default(now())
+
+  @@index([name, createdAt])
+  @@index([userId])
+  @@index([diagnosisId])
+}
