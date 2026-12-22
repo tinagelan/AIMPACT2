@@ -1,35 +1,32 @@
 import "server-only";
-import Anthropic from "@anthropic-ai/sdk";
+import OpenAI from "openai";
 
-export const AI_MODEL = "claude-opus-5-5";
+/** Override with OPENAI_MODEL; the default is a small, low-cost model that fits simple extraction. */
+export const AI_MODEL = process.env.OPENAI_MODEL || "gpt-5.4-mini";
 
 /** Natural-language features are optional; the app works fully without them. */
 export function aiEnabled(): boolean {
-  return !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
+  return !!process.env.OPENAI_API_KEY;
 }
 
-let client: Anthropic | null = null;
-export function anthropic(): Anthropic {
-  client ??= new Anthropic();
+let client: OpenAI | null = null;
+export function openai(): OpenAI {
+  client ??= new OpenAI();
   return client;
 }
 
-/**
- * Shared request options: low effort (simple extraction), and server-side refusal
- * fallbacks so a classifier decline is retried on a fallback model automatically.
- */
+/** Shared request options: low reasoning effort (simple extraction) and a cap on output length. */
 export function baseRequest() {
   return {
     model: AI_MODEL,
-    max_tokens: 8000,
-    betas: ["server-side-fallback-2026-07-01"] as Anthropic.Beta.AnthropicBeta[],
-    fallbacks: "default" as const,
+    max_output_tokens: 8000,
+    reasoning: { effort: "low" as const },
   };
 }
 
 export function aiErrorMessage(e: unknown): string {
-  if (e instanceof Anthropic.RateLimitError) return "rate_limited";
-  if (e instanceof Anthropic.AuthenticationError) return "ai_auth";
-  if (e instanceof Anthropic.APIError) return `ai_error_${e.status ?? "unknown"}`;
+  if (e instanceof OpenAI.RateLimitError) return "rate_limited";
+  if (e instanceof OpenAI.AuthenticationError) return "ai_auth";
+  if (e instanceof OpenAI.APIError) return `ai_error_${e.status ?? "unknown"}`;
   return "ai_unavailable";
 }

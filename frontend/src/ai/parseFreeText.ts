@@ -1,10 +1,10 @@
 import "server-only";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod/v4";
 import { SEED_TOOLS, CAPABILITY_KEYS } from "@/catalog/seedTools";
 import type { Bottleneck, Employee, Subscription } from "@/engine/types";
 import { PROCESS_KEYS, ROLE_KEYS } from "@/lib/profileSchema";
-import { anthropic, baseRequest } from "./client";
+import { openai, baseRequest } from "./client";
 
 const Extraction = z.object({
   bottlenecks: z.array(
@@ -39,14 +39,13 @@ Rules:
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 export async function parseFreeText(text: string): Promise<{ bottlenecks: Bottleneck[]; subscriptions: Subscription[]; employees: Employee[] }> {
-  const response = await anthropic().beta.messages.parse({
+  const response = await openai().responses.parse({
     ...baseRequest(),
-    output_config: { effort: "low", format: betaZodOutputFormat(Extraction) },
-    system: SYSTEM,
-    messages: [{ role: "user", content: text }],
+    instructions: SYSTEM,
+    input: text,
+    text: { format: zodTextFormat(Extraction, "extraction") },
   });
-  if (response.stop_reason === "refusal") throw new Error("refused");
-  const out = response.parsed_output;
+  const out = response.output_parsed;
   if (!out) throw new Error("unparseable");
 
   const valid = new Set(SEED_TOOLS.map((t) => t.id));
