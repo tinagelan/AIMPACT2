@@ -28,7 +28,7 @@ npm run dev
 
 Open http://localhost:3000 (Hebrew, RTL) or http://localhost:3000/en. Sign in with email + password, Google, or a one-time code sent by email (Neon Auth sends the emails). To see `/admin/catalog` and `/admin/metrics`, sign in with an email listed in `ADMIN_EMAILS` using Google or an email code: admin access requires a verified email.
 
-Optional: set `ANTHROPIC_API_KEY` in `frontend/.env` to enable the free-text extraction and the AI-worded clarifying questions. Without it, the app works fully on forms.
+Optional: set `OPENAI_API_KEY` in `frontend/.env` to enable the free-text extraction and the AI-worded clarifying questions. Without it, the app works fully on forms.
 
 ## Tests
 
@@ -59,8 +59,8 @@ Paths are relative to `frontend/`.
 | Recommendation rules | `src/engine/rules/` | Duplicate SaaS, unused seats, low usage, process change vs. automation (alternatives, counted once), hire vs. automate. |
 | Confidence | `confidence.ts` | Exact > range > benchmark. Benchmark-heavy input is capped at Medium. Lists what would raise confidence. |
 | Benchmarks | `src/benchmarks/` | Vertical task splits and indicative salaries. Always labeled as benchmarks. |
-| Catalog | `src/catalog/` | 43 seeded tools, all **unverified** until an admin verifies them. A Claude-assisted price check creates proposals that an admin approves. |
-| AI | `src/ai/` | Claude (`claude-opus-5-5`, low effort, refusal fallbacks). Extracts structure from free text and words questions. It never computes numbers and never receives salaries. |
+| Catalog | `src/catalog/` | 43 seeded tools, all **unverified** until an admin verifies them. An AI-assisted price check creates proposals that an admin approves. |
+| AI | `src/ai/` | OpenAI (`gpt-5.4-mini` by default, low reasoning effort, structured outputs). Extracts structure from free text and words questions. It never computes numbers and never receives salaries. |
 | Paywall | `src/paywall/` | Free-tier redaction happens server-side. The payment provider is a mock (`payments.ts`). |
 | Import | `src/ingest/`, `/api/upload` | CSV/XLSX parsed in memory; files are never stored. |
 
@@ -70,7 +70,7 @@ Paths are relative to `frontend/`.
 - **Wizard answers are stored as one validated JSON profile** per diagnosis (Zod), not as normalized tables.
 - **Neon Auth (Managed Better Auth)** for sign-in: email + password, Google, and email one-time codes. Users and sessions live in the `neon_auth` schema; the app's `User.id` is the Neon Auth user id (`src/lib/auth.ts`). Auth requests are proxied through `/api/auth/[...path]`, and `src/proxy.ts` refreshes the session and completes the Google sign-in.
 - **PDF export uses a print-optimized page** with the browser's "Save as PDF". Server-side PDF libraries render Hebrew RTL incorrectly.
-- **Claude model is `claude-opus-5-5`** (the plan said Sonnet). Change `AI_MODEL` in `src/ai/client.ts` to trade quality for cost.
+- **AI provider is OpenAI**, model `gpt-5.4-mini` by default. Set `OPENAI_MODEL` to trade quality for cost.
 
 ## Before production
 
