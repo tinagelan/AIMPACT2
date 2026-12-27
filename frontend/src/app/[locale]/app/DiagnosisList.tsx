@@ -22,7 +22,7 @@ const COLLAPSE_MS = 450;
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-export function DiagnosisList({ items: initial }: { items: DiagnosisItem[] }) {
+export function DiagnosisList({ items: initial, showTier = true }: { items: DiagnosisItem[]; showTier?: boolean }) {
   const t = useTranslations("dashboard");
   const ta = useTranslations("a11y");
   const [items, setItems] = useState(initial);
@@ -139,7 +139,7 @@ export function DiagnosisList({ items: initial }: { items: DiagnosisItem[] }) {
                   ) : (
                     <>
                       <Badge tone={d.status === "completed" ? "money" : "neutral"}>{t(d.status)}</Badge>
-                      <Badge tone={d.tier === "paid" ? "brand" : "neutral"}>{t(d.tier)}</Badge>
+                      {showTier && <Badge tone={d.tier === "paid" ? "brand" : "neutral"}>{t(d.tier)}</Badge>}
                       <Link href={`/diagnosis/${d.id}/wizard`} className="text-sm text-brand underline">
                         {t("continue")}
                       </Link>

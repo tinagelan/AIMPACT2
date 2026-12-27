@@ -298,7 +298,11 @@
     "paidItems": "Exact P&L savings · ROI & payback · Severance / Section 14 per employee · Interactive simulator · Step-by-step plan · PDF export",
     "buy": "Unlock now",
     "mockNote": "Test mode: payment is simulated, no card is charged.",
-    "success": "Unlocked! Redirecting to your report…"
+    "success": "Unlocked! Redirecting to your report…",
+    "pilotBadge": "Free during the pilot",
+    "pilotPrice": "Later: ₪{price} per diagnosis",
+    "pilotNote": "During the pilot, the full analysis is free for every user — no payment, no credit card.",
+    "start": "Start a diagnosis"
   },
   "admin": {
     "catalog": "Solutions & pricing repository",
@@ -571,6 +575,11 @@
     "process_first": "Some bottlenecks can be fixed by changing the workflow, before buying any technology.",
     "hire_alternative": "There may be an alternative to the hire you're planning.",
     "not_only_ai": "Several fixes don't require AI at all — standard automation is enough."
+  },
+  "notFound": {
+    "title": "Oops, this page wasn't found",
+    "body": "The link may be wrong, or the page was moved or removed.",
+    "home": "Back to the home page"
   },
   "a11y": {
     "skipToContent": "Skip to main content",
