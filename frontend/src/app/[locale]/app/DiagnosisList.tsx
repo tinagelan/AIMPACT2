@@ -36,7 +36,7 @@ export function DiagnosisList({ items: initial, showTier = true }: { items: Diag
   useEffect(() => {
     itemsRef.current = items;
   }, [items]);
-  const [binCount, setBinCount] = useState(0);
+  const [deletedNames, setDeletedNames] = useState<string[]>([]);
   const [binHits, setBinHits] = useState(0);
 
   useEffect(() => {
@@ -83,7 +83,7 @@ export function DiagnosisList({ items: initial, showTier = true }: { items: Diag
     const focusLost = !document.activeElement || document.activeElement === document.body || !!card?.contains(document.activeElement);
 
     setItems((l) => l.filter((x) => x.id !== item.id));
-    setBinCount((c) => c + 1);
+    setDeletedNames((n) => [...n, item.orgName]);
     setBinHits((h) => h + 1);
     setToast({ tone: "ok", text: t("deleted", { name: item.orgName }) });
     if (focusLost) {
@@ -201,7 +201,18 @@ export function DiagnosisList({ items: initial, showTier = true }: { items: Diag
         )}
       </dialog>
 
-      <RecycleBin ref={bin} count={binCount} hits={binHits} label={t("binLabel", { count: binCount })} />
+      <RecycleBin
+        ref={bin}
+        hits={binHits}
+        deleted={deletedNames}
+        text={{
+          label: t("binLabel", { count: deletedNames.length }),
+          title: t("binTitle"),
+          empty: t("binEmpty"),
+          permanent: t("binPermanent"),
+          close: ta("dismiss"),
+        }}
+      />
 
       {/* Sits above the recycle bin on narrow screens so the two never overlap. */}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-24 flex justify-center px-4 sm:bottom-6">

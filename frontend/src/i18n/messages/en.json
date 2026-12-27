@@ -96,7 +96,10 @@
     "deleting": "Deleting…",
     "deleted": "The diagnosis of \"{name}\" was deleted.",
     "deleteError": "Could not delete \"{name}\". Please try again.",
-    "binLabel": "Recycle bin: {count, plural, =0 {empty} one {1 diagnosis deleted} other {# diagnoses deleted}}"
+    "binLabel": "Recycle bin: {count, plural, =0 {empty} one {1 diagnosis deleted} other {# diagnoses deleted}}",
+    "binTitle": "Recycle bin",
+    "binEmpty": "No diagnoses were deleted during this visit. To delete one, click “Delete” on its card.",
+    "binPermanent": "Deletion is permanent: deleted diagnoses are not kept and can't be restored."
   },
   "onboarding": {
     "title": "Let's start",
@@ -197,14 +200,34 @@
       "suggestions": "We found these details — add the ones that are correct:",
       "accept": "Add",
       "noAi": "Natural-language analysis is not configured (no API key). Please use the forms.",
-      "aiNote": "Only your text is sent to the AI model — never salary data. The AI does not compute any numbers."
+      "aiNote": "Only your text is sent to the AI model — never salary data. The AI does not compute any numbers.",
+      "uploadDuplicates": "{count, plural, one {One row already existed and wasn't added again.} other {# rows already existed and weren't added again.}}",
+      "uploadOverLimit": "{count, plural, one {One row wasn't added} other {# rows weren't added}} — a diagnosis can hold up to {max} employees.",
+      "uploadSkipped": "{count, plural, one {One row was skipped} other {# rows were skipped}} because of invalid values (such as a negative salary).",
+      "uploadIssue": {
+        "scope_pct": "The job scope wasn't understood in rows {rows}, so 100% was used — please check.",
+        "gross_salary": "The salary wasn't understood in rows {rows} and wasn't saved — please fill it in.",
+        "salary_min": "The minimum salary wasn't understood in rows {rows}.",
+        "salary_max": "The maximum salary wasn't understood in rows {rows}.",
+        "seats": "The number of users wasn't understood in rows {rows}, so 1 was used.",
+        "monthly_cost_nis": "The monthly cost wasn't understood in rows {rows}, so ₪0 was used — please fill it in."
+      },
+      "uploadErrors": {
+        "too_large": "The file is too large (2 MB max).",
+        "too_many_rows": "The file has more than 5,000 rows. Split it into smaller files.",
+        "unsupported_type": "Only CSV or Excel (.xlsx) files can be uploaded.",
+        "unreadable": "We couldn't read the file. Make sure it's a valid CSV or Excel file."
+      }
     },
     "clarify": {
       "hint": "A few answers will make the report more precise.",
       "none": "No open questions — you're ready for the report.",
       "revenuePerHour": "Revenue per sales/service hour (₪)",
       "generate": "See the report"
-    }
+    },
+    "saveBlocked": "Your changes weren't saved: there's an invalid value in the “{step}” step. Fix it to continue — the report won't be built from older data.",
+    "saveBlockedGeneric": "Your changes weren't saved. Check the values you entered and try again — the report won't be built from older data.",
+    "saveBlockedGo": "Go to step"
   },
   "report": {
     "title": "Diagnostic report",
