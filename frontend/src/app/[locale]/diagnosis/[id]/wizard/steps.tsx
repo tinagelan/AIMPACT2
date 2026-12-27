@@ -58,7 +58,7 @@ export function BusinessStep({ profile, update }: StepProps) {
         </Select>
       </Field>
       <Field label={t("wizard.business.employeeCount")}>
-        <NumberInput min={0} value={profile.employeeCount || undefined} onValue={(v) => update((p) => ({ ...p, employeeCount: Math.max(0, Math.round(v ?? 0)) }))} />
+        <NumberInput min={0} max={10000} value={profile.employeeCount || undefined} onValue={(v) => update((p) => ({ ...p, employeeCount: Math.max(0, Math.round(v ?? 0)) }))} />
       </Field>
       <Field label={t("onboarding.goal")} className="sm:col-span-2">
         <Textarea
@@ -141,16 +141,16 @@ export function TeamStep({ profile, update }: StepProps) {
               </Field>
               {mode === "exact" && (
                 <Field label={tt("salary")} className="sm:col-span-2">
-                  <NumberInput min={0} value={e.salary.exact} onValue={(v) => setEmp(e.id, { salary: { exact: v ?? 0 } })} />
+                  <NumberInput min={0} max={10000000} value={e.salary.exact} onValue={(v) => setEmp(e.id, { salary: { exact: v ?? 0 } })} />
                 </Field>
               )}
               {mode === "range" && (
                 <>
                   <Field label={`${tt("salary")} ${tt("min")}`}>
-                    <NumberInput min={0} value={e.salary.range?.min} onValue={(v) => setEmp(e.id, { salary: { range: { min: v ?? 0, max: e.salary.range?.max ?? 0 } } })} />
+                    <NumberInput min={0} max={10000000} value={e.salary.range?.min} onValue={(v) => setEmp(e.id, { salary: { range: { min: v ?? 0, max: e.salary.range?.max ?? 0 } } })} />
                   </Field>
                   <Field label={tt("max")}>
-                    <NumberInput min={0} value={e.salary.range?.max} onValue={(v) => setEmp(e.id, { salary: { range: { min: e.salary.range?.min ?? 0, max: v ?? 0 } } })} />
+                    <NumberInput min={0} max={10000000} value={e.salary.range?.max} onValue={(v) => setEmp(e.id, { salary: { range: { min: e.salary.range?.min ?? 0, max: v ?? 0 } } })} />
                   </Field>
                 </>
               )}
@@ -209,7 +209,7 @@ export function TeamStep({ profile, update }: StepProps) {
               </Select>
             </Field>
             <Field label={tt("hireSalary")}>
-              <NumberInput min={0} value={hire.grossSalary || undefined} onValue={(v) => update((p) => ({ ...p, plannedHire: { ...p.plannedHire!, grossSalary: v ?? 0 } }))} />
+              <NumberInput min={0} max={10000000} value={hire.grossSalary || undefined} onValue={(v) => update((p) => ({ ...p, plannedHire: { ...p.plannedHire!, grossSalary: v ?? 0 } }))} />
             </Field>
             <Field label={tt("hireScope")}>
               <NumberInput min={1} max={100} value={hire.scopePct} onValue={(v) => update((p) => ({ ...p, plannedHire: { ...p.plannedHire!, scopePct: Math.min(100, Math.max(1, v ?? 100)) } }))} />
@@ -290,10 +290,10 @@ export function BottlenecksStep({ profile, update }: StepProps) {
             </Select>
           </Field>
           <Field label={tb("hours")} className="sm:col-span-2">
-            <NumberInput min={0} value={b.hoursPerWeek} onValue={(v) => setB(b.id, { hoursPerWeek: Math.max(0, v ?? 0), hoursSource: "user" })} />
+            <NumberInput min={0} max={2000} value={b.hoursPerWeek} onValue={(v) => setB(b.id, { hoursPerWeek: Math.max(0, v ?? 0), hoursSource: "user" })} />
           </Field>
           <Field label={tb("people")} className="sm:col-span-1">
-            <NumberInput min={1} value={b.peopleInvolved} onValue={(v) => setB(b.id, { peopleInvolved: Math.max(1, Math.round(v ?? 1)) })} />
+            <NumberInput min={1} max={1000} value={b.peopleInvolved} onValue={(v) => setB(b.id, { peopleInvolved: Math.max(1, Math.round(v ?? 1)) })} />
           </Field>
           <Field label={tb("role")} className="sm:col-span-3">
             <Select value={b.role} onChange={(e) => setB(b.id, { role: e.target.value as Employee["role"] })}>
@@ -392,13 +392,13 @@ export function TechStep({ profile, update, catalog }: StepProps) {
             </>
           )}
           <Field label={tt("seats")} className="sm:col-span-1">
-            <NumberInput min={0} value={s.seats} onValue={(v) => setS(s.id, { seats: Math.max(0, Math.round(v ?? 0)) })} />
+            <NumberInput min={0} max={10000} value={s.seats} onValue={(v) => setS(s.id, { seats: Math.max(0, Math.round(v ?? 0)) })} />
           </Field>
           <Field label={tt("activeSeats")} className="sm:col-span-1">
-            <NumberInput min={0} value={s.activeSeats} onValue={(v) => setS(s.id, { activeSeats: v === undefined ? undefined : Math.max(0, Math.round(v)) })} />
+            <NumberInput min={0} max={10000} value={s.activeSeats} onValue={(v) => setS(s.id, { activeSeats: v === undefined ? undefined : Math.max(0, Math.round(v)) })} />
           </Field>
           <Field label={tt("cost")} className="sm:col-span-2">
-            <NumberInput min={0} value={s.monthlyCostNis} onValue={(v) => setS(s.id, { monthlyCostNis: Math.max(0, v ?? 0) })} />
+            <NumberInput min={0} max={10000000} value={s.monthlyCostNis} onValue={(v) => setS(s.id, { monthlyCostNis: Math.max(0, v ?? 0) })} />
           </Field>
           <Field label={tt("usage")} className="sm:col-span-2">
             <Select value={s.usage} onChange={(e) => setS(s.id, { usage: e.target.value as UsageLevel })}>
@@ -625,7 +625,7 @@ export function ClarifyStep({ profile, update, aiEnabled }: StepProps) {
                 <option value="no">{t("common.no")}</option>
               </Select>
             )}
-            {kind === "tenure" && emp && <NumberInput id={ctl} min={0} value={emp.tenureYears} onValue={(v) => setEmp(emp.id, { tenureYears: v })} />}
+            {kind === "tenure" && emp && <NumberInput id={ctl} min={0} max={60} value={emp.tenureYears} onValue={(v) => setEmp(emp.id, { tenureYears: v })} />}
             {kind === "usage" && sub && (
               <Select
                 id={ctl}
@@ -640,7 +640,7 @@ export function ClarifyStep({ profile, update, aiEnabled }: StepProps) {
               </Select>
             )}
             {q.id === "rev_per_hour" && (
-              <NumberInput id={ctl} min={0} value={profile.settings.revenuePerHourNis} onValue={(v) => update((p) => ({ ...p, settings: { ...p.settings, revenuePerHourNis: v } }))} />
+              <NumberInput id={ctl} min={0} max={10000000} value={profile.settings.revenuePerHourNis} onValue={(v) => update((p) => ({ ...p, settings: { ...p.settings, revenuePerHourNis: v } }))} />
             )}
           </div>
         );

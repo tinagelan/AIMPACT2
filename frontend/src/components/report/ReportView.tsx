@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { Badge, Card, NewTabNote, Num } from "@/components/ui";
 import { formatNis, useMsg } from "@/components/useMsg";
 import type { Horizon, Recommendation } from "@/engine/types";
@@ -10,6 +10,7 @@ import type { ViewReport } from "@/paywall/redact";
 import { RecommendationCard } from "./RecommendationCard";
 
 const HORIZONS: Horizon[] = ["quick_win", "medium_term", "long_term"];
+const PAYROLL_PREVIEW = 20;
 
 export function SummaryTiles({ report, months }: { report: ViewReport; months: number }) {
   const t = useTranslations("report");
@@ -155,6 +156,10 @@ export function ReportView({
   const tc = useTranslations("common");
   const tr = useTranslations("enum");
   const tw = useTranslations("wizard.team");
+  // Long teams: show the first rows and let the reader expand (always everything in print).
+  const [allPayroll, setAllPayroll] = useState(false);
+  const payrollRows = print || allPayroll ? report.payroll.lines : report.payroll.lines.slice(0, PAYROLL_PREVIEW);
+  const payrollHidden = report.payroll.lines.length - payrollRows.length;
   const ta = useTranslations("a11y");
   const locale = useLocale();
   const render = useMsg();
@@ -304,7 +309,7 @@ export function ReportView({
                 </tr>
               </thead>
               <tbody>
-                {report.payroll.lines.map((l) => (
+                {payrollRows.map((l) => (
                   <tr key={l.employeeId} className="border-t border-line">
                     <td className="px-3 py-2">
                       {l.title || tr(`role.${l.role}`)} <span className="text-xs text-muted">({t(`salarySource.${l.salarySource}`)})</span>
@@ -315,6 +320,15 @@ export function ReportView({
                     <td className="px-3 py-2"><RangeNis r={l.severanceTopUp} /></td>
                   </tr>
                 ))}
+                {!print && report.payroll.lines.length > PAYROLL_PREVIEW && (
+                  <tr className="no-print border-t border-line">
+                    <td colSpan={5} className="px-3 py-2">
+                      <button type="button" className="text-brand underline" onClick={() => setAllPayroll((v) => !v)} aria-expanded={allPayroll} data-testid="payroll-toggle">
+                        {payrollHidden > 0 ? t("payrollShowAll", { count: report.payroll.lines.length }) : t("payrollShowLess")}
+                      </button>
+                    </td>
+                  </tr>
+                )}
               </tbody>
               <tfoot className="border-t border-line font-semibold">
                 <tr>
