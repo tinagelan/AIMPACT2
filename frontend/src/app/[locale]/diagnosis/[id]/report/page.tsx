@@ -5,10 +5,10 @@ import { Confetti } from "@/components/Confetti";
 import { ReportView } from "@/components/report/ReportView";
 import { db } from "@/lib/db";
 import { buildReport } from "@/lib/diagnosis";
-import { pageTitle } from "@/lib/metadata";
+import { diagnosisTitle } from "@/lib/diagnosisMetadata";
 import { REPORT_CONFETTI_COOKIE } from "@/lib/welcome";
 
-export const generateMetadata = pageTitle("report", "title");
+export const generateMetadata = diagnosisTitle("report", "title");
 
 export default async function ReportPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, id } = await params;

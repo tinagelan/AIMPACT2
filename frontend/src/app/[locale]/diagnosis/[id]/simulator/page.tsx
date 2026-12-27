@@ -5,9 +5,9 @@ import { redirect } from "@/i18n/navigation";
 import { getOwnedDiagnosis } from "@/lib/diagnosis";
 import { effectiveTier } from "@/paywall/access";
 import { Simulator } from "./Simulator";
-import { pageTitle } from "@/lib/metadata";
+import { diagnosisTitle } from "@/lib/diagnosisMetadata";
 
-export const generateMetadata = pageTitle("simulator", "title");
+export const generateMetadata = diagnosisTitle("simulator", "title");
 
 export default async function SimulatorPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, id } = await params;
