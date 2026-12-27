@@ -5,9 +5,9 @@ import { redirect } from "@/i18n/navigation";
 import { buildReport } from "@/lib/diagnosis";
 import { track } from "@/lib/events";
 import { AutoPrint } from "./AutoPrint";
-import { pageTitle } from "@/lib/metadata";
+import { diagnosisTitle } from "@/lib/diagnosisMetadata";
 
-export const generateMetadata = pageTitle("report", "title");
+export const generateMetadata = diagnosisTitle("report", "title");
 
 /**
  * PDF export: a print-optimised render of the report. The browser's "Save as PDF"

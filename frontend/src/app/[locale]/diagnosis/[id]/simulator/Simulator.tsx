@@ -92,7 +92,7 @@ export function Simulator({ id, profile: initial, catalog }: { id: string; profi
             <NumberInput min={1} max={10} step={0.01} value={settings.usdToNis} onValue={(v) => v && v >= 1 && v <= 10 && setSettings({ usdToNis: v })} />
           </Field>
           <Field label={t("revenuePerHour")}>
-            <NumberInput min={0} value={settings.revenuePerHourNis} onValue={(v) => setSettings({ revenuePerHourNis: v })} />
+            <NumberInput min={0} max={10000000} value={settings.revenuePerHourNis} onValue={(v) => setSettings({ revenuePerHourNis: v })} />
           </Field>
         </div>
         {profile.employees.length > 0 && (
