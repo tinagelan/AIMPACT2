@@ -8,6 +8,8 @@ import { openQuestions } from "@/engine/confidence";
 import { benchmarkBottlenecks } from "@/engine/defaults";
 import type { Bottleneck, BusinessProfile, Employee, ProcessKey, Section14, Subscription, UsageLevel } from "@/engine/types";
 import { PROCESS_KEYS, ROLE_KEYS, VERTICALS } from "@/lib/profileSchema";
+import { MAX_EMPLOYEES, mergeImport } from "@/ingest/merge";
+import type { ImportIssue } from "@/ingest/parse";
 import { CAPABILITY_KEYS } from "@/catalog/seedTools";
 
 export interface CatalogOption {
@@ -453,16 +455,27 @@ export function EnrichStep({ profile, update, aiEnabled }: StepProps) {
     const fd = new FormData();
     fd.append("file", file);
     const res = await fetch("/api/upload", { method: "POST", body: fd });
-    const json = await res.json();
-    if (!res.ok) return setUploadMsg(te("uploadError", { error: json.error ?? res.status }));
-    update((p) => ({
-      ...p,
-      filesUploaded: true,
-      employees: [...p.employees, ...(json.employees as Employee[])],
-      subscriptions: [...p.subscriptions, ...(json.subscriptions as Subscription[])],
-      employeeCount: Math.max(p.employeeCount, p.employees.length + json.employees.length),
-    }));
-    setUploadMsg(te("uploaded", { count: json.employees.length + json.subscriptions.length }));
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const known = ["too_large", "too_many_rows", "unsupported_type", "unreadable"].includes(json.error);
+      return setUploadMsg(known ? te(`uploadErrors.${json.error}`) : te("uploadError", { error: json.error ?? res.status }));
+    }
+    const result = json as { employees: Employee[]; subscriptions: Subscription[]; skipped: number; issues: ImportIssue[] };
+    // Merge against the profile as it is now; the same result feeds the message below.
+    const merged = mergeImport(profile, result);
+    update((p) => {
+      const m = mergeImport(p, result);
+      return { ...p, filesUploaded: true, employees: m.employees, subscriptions: m.subscriptions, employeeCount: Math.max(p.employeeCount, m.employees.length) };
+    });
+    const parts = [te("uploaded", { count: merged.added })];
+    if (merged.duplicates) parts.push(te("uploadDuplicates", { count: merged.duplicates }));
+    if (merged.overLimit) parts.push(te("uploadOverLimit", { count: merged.overLimit, max: MAX_EMPLOYEES }));
+    if (result.skipped) parts.push(te("uploadSkipped", { count: result.skipped }));
+    for (const field of [...new Set(result.issues.map((i) => i.field))]) {
+      const rowsList = result.issues.filter((i) => i.field === field).map((i) => i.row);
+      parts.push(te(`uploadIssue.${field}`, { rows: rowsList.slice(0, 8).join(", ") + (rowsList.length > 8 ? "…" : "") }));
+    }
+    setUploadMsg(parts.join(" "));
   }
 
   async function analyzeText() {

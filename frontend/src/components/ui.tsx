@@ -75,7 +75,16 @@ export function NumberInput({
       inputMode="decimal"
       dir="ltr"
       value={value ?? ""}
-      onChange={(e) => onValue(e.target.value === "" ? undefined : Number(e.target.value))}
+      onChange={(e) => {
+        if (e.target.value === "") return onValue(undefined);
+        // Keep the value inside min/max (e.g. no negative salaries), so one stray
+        // keystroke can't make the whole profile invalid and stop it from saving.
+        let n = Number(e.target.value);
+        if (!Number.isFinite(n)) return;
+        if (props.min !== undefined && n < Number(props.min)) n = Number(props.min);
+        if (props.max !== undefined && n > Number(props.max)) n = Number(props.max);
+        onValue(n);
+      }}
       className={cx(inputCls, "text-start", props.className)}
     />
   );

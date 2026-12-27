@@ -13,7 +13,7 @@ import { db } from "@/lib/db";
 import { getOwnedDiagnosis } from "@/lib/diagnosis";
 import { track } from "@/lib/events";
 import { REPORT_CONFETTI_COOKIE, WELCOME_COOKIE } from "@/lib/welcome";
-import { profileSchema, VERTICALS } from "@/lib/profileSchema";
+import { profileSchema, repairProfile, sectionOf, type ProfileSection, VERTICALS } from "@/lib/profileSchema";
 import { effectiveTier, paywallEnabled } from "@/paywall/access";
 import { paymentProvider, PRICE_NIS } from "@/paywall/payments";
 
@@ -41,13 +41,14 @@ export async function createDiagnosis(formData: FormData) {
   redirect(`/${input.locale}/diagnosis/${d.id}/wizard`);
 }
 
-export async function saveProfile(id: string, profile: unknown, step: number): Promise<{ ok: boolean }> {
+export async function saveProfile(id: string, profile: unknown, step: number): Promise<{ ok: boolean; section?: ProfileSection }> {
   const owned = await getOwnedDiagnosis(id);
   if (!owned) return { ok: false };
-  const parsed = profileSchema.safeParse(profile);
+  const parsed = profileSchema.safeParse(repairProfile(profile));
   if (!parsed.success) {
     console.warn("[saveProfile] invalid profile", parsed.error.issues.slice(0, 3));
-    return { ok: false };
+    // Tell the wizard which step holds the bad value, so the user can fix it.
+    return { ok: false, section: sectionOf(parsed.error.issues[0]?.path[0]) };
   }
   const prevStep = owned.diagnosis.step;
   await db.diagnosis.update({

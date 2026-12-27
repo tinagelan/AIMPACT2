@@ -81,6 +81,35 @@ export const profileSchema = z.object({
   }),
 });
 
+export type ProfileSection = "business" | "team" | "bottlenecks" | "tech";
+
+/** The wizard step a top-level profile field is edited in. */
+export function sectionOf(field: PropertyKey | undefined): ProfileSection | undefined {
+  if (field === "employees" || field === "plannedHire") return "team";
+  if (field === "bottlenecks") return "bottlenecks";
+  if (field === "subscriptions") return "tech";
+  if (field === "orgName" || field === "vertical" || field === "employeeCount" || field === "goal") return "business";
+  return undefined;
+}
+
+/**
+ * Fixes slips that have only one sensible meaning before validation, instead of
+ * refusing the whole save: a salary range typed the wrong way round is swapped.
+ */
+export function repairProfile(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object") return raw;
+  const p = raw as { employees?: unknown };
+  if (!Array.isArray(p.employees)) return raw;
+  const employees = p.employees.map((e) => {
+    const r = (e as { salary?: { range?: { min?: unknown; max?: unknown } } })?.salary?.range;
+    if (r && typeof r.min === "number" && typeof r.max === "number" && r.min > r.max) {
+      return { ...(e as object), salary: { ...(e as { salary: object }).salary, range: { min: r.max, max: r.min } } };
+    }
+    return e;
+  });
+  return { ...(raw as object), employees };
+}
+
 export function parseProfile(json: string): BusinessProfile {
   return profileSchema.parse(JSON.parse(json)) as BusinessProfile;
 }
