@@ -9,6 +9,11 @@ import { BottlenecksStep, BusinessStep, ClarifyStep, EnrichStep, TeamStep, TechS
 
 const STEPS = ["business", "team", "bottlenecks", "tech", "enrich", "clarify"] as const;
 
+const sectionIndex = (s: string | undefined) => {
+  const i = STEPS.indexOf(s as (typeof STEPS)[number]);
+  return i >= 0 ? i : null;
+};
+
 export function Wizard({
   id,
   initialProfile,
@@ -28,6 +33,8 @@ export function Wizard({
   const [profile, setProfile] = useState(initialProfile);
   const [step, setStep] = useState(initialStep);
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  // The step holding a value the server refused, while saving is blocked.
+  const [badSection, setBadSection] = useState<number | null>(null);
   const [pending, startTransition] = useTransition();
   const first = useRef(true);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -52,6 +59,7 @@ export function Wizard({
     const h = setTimeout(async () => {
       const res = await saveProfile(id, profile, step);
       setStatus(res.ok ? "saved" : "error");
+      setBadSection(res.ok ? null : sectionIndex(res.section));
     }, 700);
     return () => clearTimeout(h);
   }, [profile, step, id]);
@@ -64,7 +72,13 @@ export function Wizard({
 
   function finish() {
     startTransition(async () => {
-      await saveProfile(id, profile, STEPS.length);
+      const res = await saveProfile(id, profile, STEPS.length);
+      // Never build the report from older saved answers: stop and show what to fix.
+      if (!res.ok) {
+        setStatus("error");
+        setBadSection(sectionIndex(res.section));
+        return;
+      }
       await completeDiagnosis(id, locale);
     });
   }
@@ -82,6 +96,17 @@ export function Wizard({
           {status === "saving" ? tc("saving") : status === "saved" ? tc("saved") : status === "error" ? tc("saveError") : ""}
         </span>
       </div>
+
+      {status === "error" && (
+        <div role="alert" data-testid="save-error" className="flex flex-wrap items-center gap-3 rounded-md border border-warn bg-warn-soft p-3 text-sm text-ink">
+          <span className="flex-1">{badSection !== null ? t("saveBlocked", { step: t(`steps.${STEPS[badSection]}`) }) : t("saveBlockedGeneric")}</span>
+          {badSection !== null && badSection !== step && (
+            <Button variant="secondary" onClick={() => go(badSection)}>
+              {t("saveBlockedGo")}
+            </Button>
+          )}
+        </div>
+      )}
 
       <ol className="grid grid-cols-6 gap-1" aria-label={t("stepOf", { current: step + 1, total: STEPS.length })}>
         {STEPS.map((s, i) => (
