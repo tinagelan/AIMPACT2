@@ -3,6 +3,7 @@ import { Link, redirect } from "@/i18n/navigation";
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { WelcomeToast } from "@/components/WelcomeToast";
+import { paywallEnabled } from "@/paywall/access";
 import { DiagnosisList } from "./DiagnosisList";
 import { pageTitle } from "@/lib/metadata";
 
@@ -47,6 +48,7 @@ export default async function Dashboard({
           status: d.status === "completed" ? "completed" : "in_progress",
           tier: d.tier === "paid" ? "paid" : "free",
         }))}
+        showTier={paywallEnabled()}
       />
     </div>
   );

@@ -14,6 +14,7 @@ import { getOwnedDiagnosis } from "@/lib/diagnosis";
 import { track } from "@/lib/events";
 import { REPORT_CONFETTI_COOKIE, WELCOME_COOKIE } from "@/lib/welcome";
 import { profileSchema, VERTICALS } from "@/lib/profileSchema";
+import { effectiveTier, paywallEnabled } from "@/paywall/access";
 import { paymentProvider, PRICE_NIS } from "@/paywall/payments";
 
 const createSchema = z.object({
@@ -97,7 +98,8 @@ export async function trackUpgradeClick(id: string) {
 export async function unlockDiagnosis(id: string): Promise<{ ok: boolean }> {
   const owned = await getOwnedDiagnosis(id);
   if (!owned) return { ok: false };
-  if (owned.diagnosis.tier === "paid") return { ok: true };
+  // Nothing to charge while the paywall is off: every diagnosis already shows the full analysis.
+  if (owned.diagnosis.tier === "paid" || !paywallEnabled()) return { ok: true };
   const provider = paymentProvider();
   const result = await provider.charge({ userId: owned.user.id, diagnosisId: id, amountNis: PRICE_NIS });
   await db.payment.create({
@@ -145,7 +147,7 @@ export async function deleteDiagnosis(id: string): Promise<{ ok: boolean }> {
 /** Simulator: persist decisions + settings (paid tier only). */
 export async function saveScenario(id: string, input: { decisions: unknown; settings: unknown; employees: unknown }): Promise<{ ok: boolean }> {
   const owned = await getOwnedDiagnosis(id);
-  if (!owned || owned.diagnosis.tier !== "paid") return { ok: false };
+  if (!owned || effectiveTier(owned.diagnosis.tier) !== "paid") return { ok: false };
   const next = profileSchema.safeParse({ ...owned.profile, decisions: input.decisions, settings: input.settings, employees: input.employees });
   if (!next.success) return { ok: false };
   await db.diagnosis.update({ where: { id }, data: { profileJson: JSON.stringify(next.data) } });

@@ -1,7 +1,8 @@
 import "server-only";
 import { analyze } from "@/engine/analyze";
 import { loadCatalog } from "@/catalog/repository";
-import { redactForTier, type Tier } from "@/paywall/redact";
+import { effectiveTier } from "@/paywall/access";
+import { redactForTier } from "@/paywall/redact";
 import { currentUser } from "./auth";
 import { db } from "./db";
 import { parseProfile } from "./profileSchema";
@@ -21,6 +22,6 @@ export async function buildReport(id: string) {
   if (!owned) return null;
   const catalog = await loadCatalog();
   const report = analyze(owned.profile, catalog);
-  const tier = owned.diagnosis.tier as Tier;
+  const tier = effectiveTier(owned.diagnosis.tier);
   return { ...owned, catalog, report, view: redactForTier(report, tier), tier };
 }
